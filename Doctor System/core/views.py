@@ -344,8 +344,12 @@ def home_view(request):
     my_doctor = get_current_doctor(request)
     
     doctor_count = EmdDoctor.objects.count()
+    current_year = timezone.localdate().year
     if my_doctor:
-        patient_count = Patientlist.objects.filter(doctors_code=str(my_doctor.pk_emddoctors)).count()
+        patient_count = Patientlist.objects.filter(
+            doctors_code=str(my_doctor.pk_emddoctors),
+            discharge_datetime__year=current_year,
+        ).count()
     else:
         patient_count = Patientlist.objects.count()
     
@@ -357,13 +361,16 @@ def home_view(request):
         outstanding_count = OutstandingPayable.objects.filter(Vendor__icontains=my_doctor.doctors_name).count()
         total_soa_amount = (
             (ReleasedCheck.objects.filter(
-                Q(payee__icontains=my_doctor.doctors_name) | Q(vendorname__icontains=my_doctor.doctors_name)
+                (Q(payee__icontains=my_doctor.doctors_name) | Q(vendorname__icontains=my_doctor.doctors_name)),
+                checkdate__year=current_year,
             ).aggregate(total=Sum('amount'))['total'] or 0)
             + (UnreleasedCheck.objects.filter(
-                payeename__icontains=my_doctor.doctors_name
+                payeename__icontains=my_doctor.doctors_name,
+                checkdate__year=current_year,
             ).aggregate(total=Sum('amount'))['total'] or 0)
             + (OutstandingPayable.objects.filter(
-                Vendor__icontains=my_doctor.doctors_name
+                Vendor__icontains=my_doctor.doctors_name,
+                docdate__year=current_year,
             ).aggregate(total=Sum('amount'))['total'] or 0)
         )
         apv_count = APV.objects.filter(payee_name__icontains=my_doctor.doctors_name).count()
@@ -769,7 +776,11 @@ def my_doctor_view(request):
         reverse=True,
     )
 
-    patient_count = Patientlist.objects.filter(doctors_code=str(my_doctor.pk_emddoctors)).count()
+    current_year = timezone.localdate().year
+    patient_count = Patientlist.objects.filter(
+        doctors_code=str(my_doctor.pk_emddoctors),
+        discharge_datetime__year=current_year,
+    ).count()
     transaction_count = transactions.count()
 
     # Match home_view PF total logic for consistency
@@ -820,10 +831,15 @@ def my_doctor_view(request):
         released_table_total = sum(check['amount'] for check in recent_released_checks)
 
     total_soa_amount = (
-        (released_checks_queryset.aggregate(total=Sum('amount'))['total'] or 0)
-        + (unreleased_checks_queryset.aggregate(total=Sum('amount'))['total'] or 0)
+        (released_checks_queryset.filter(
+            checkdate__year=current_year
+        ).aggregate(total=Sum('amount'))['total'] or 0)
+        + (unreleased_checks_queryset.filter(
+            checkdate__year=current_year
+        ).aggregate(total=Sum('amount'))['total'] or 0)
         + (OutstandingPayable.objects.filter(
-            Vendor__icontains=my_doctor.doctors_name
+            Vendor__icontains=my_doctor.doctors_name,
+            docdate__year=current_year,
         ).aggregate(total=Sum('amount'))['total'] or 0)
     )
 

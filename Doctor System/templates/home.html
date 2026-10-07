@@ -19,7 +19,7 @@
 
   {% if request.user.userprofile.role == 'doctor' %}
     <div class="card card-patients">
-      <div class="card-title">Discharged Patients (since 2025)</div>
+      <div class="card-title">Discharged Patients (this year)</div>
       <div class="card-value">{{ patient_count|abbrev }}</div>
       <a href="{% url 'patients' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
     </div>
@@ -27,7 +27,7 @@
     <div class="card card-transactions">
       <div class="card-title">Statement of Account</div>
       <div class="card-value text-5xl">₱{{total_soa_amount|abbrev}}</div>
-      <div class="text-sm mt-2">Total Earnings Since 2025</div>
+      <div class="text-sm mt-2">Total Earning This Year</div>
       <div class="text-xs opacity-80 mt-1">{{ transaction_count|intcomma }} SOA Records</div>
       <a href="{% url 'transactions' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
     </div>
@@ -45,11 +45,6 @@
     </div>
   {% endif %}
 
-  <div class="card card-statements">
-    <div class="card-title">For Processing</div>
-    <div class="card-value">{{ statement_count }}</div>
-    <a href="{% url 'statements' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
-  </div>
 </div>
 
 {% if doctor_analytics %}
@@ -65,7 +60,7 @@
   <div class="analytics-summary-grid">
     <article class="analytics-summary">
       <span>Total Released PF</span>
-      <strong>₱{{ doctor_analytics.released_total|floatformat:0|intcomma }}</strong>
+      <strong>₱{{ doctor_analytics.released_total|abbrev }}</strong>
       {% if doctor_analytics.released_change_pct is not None %}
         {% if doctor_analytics.released_change_pct > 0 %}<small class="metric-up">↑ {{ doctor_analytics.released_change_abs_pct }}% vs last year</small>
         {% elif doctor_analytics.released_change_pct < 0 %}<small class="metric-down">↓ {{ doctor_analytics.released_change_abs_pct }}% vs last year</small>
@@ -74,7 +69,7 @@
     </article>
     <article class="analytics-summary">
       <span>Total Patients</span>
-      <strong>{{ doctor_analytics.patient_total|intcomma }}</strong>
+      <strong>{{ doctor_analytics.patient_total|abbrev }}</strong>
       {% if doctor_analytics.patient_change_pct is not None %}
         {% if doctor_analytics.patient_change_pct > 0 %}<small class="metric-up">↑ {{ doctor_analytics.patient_change_abs_pct }}% vs last year</small>
         {% elif doctor_analytics.patient_change_pct < 0 %}<small class="metric-down">↓ {{ doctor_analytics.patient_change_abs_pct }}% vs last year</small>
@@ -83,12 +78,12 @@
     </article>
     <article class="analytics-summary">
       <span>Pending Checks</span>
-      <strong>₱{{ doctor_analytics.pending_total|floatformat:0|intcomma }}</strong>
-      <small class="metric-flat">{{ doctor_analytics.pending_check_count|intcomma }} checks waiting · 2025 to date</small>
+      <strong>₱{{ doctor_analytics.pending_total|abbrev }}</strong>
+      <small class="metric-flat">{{ doctor_analytics.pending_check_count|abbrev }} checks waiting · 2025 to date</small>
     </article>
     <article class="analytics-summary">
       <span>Average PF / Patient</span>
-      <strong>₱{{ doctor_analytics.average_pf_per_patient|floatformat:0|intcomma }}</strong>
+      <strong>₱{{ doctor_analytics.average_pf_per_patient|abbrev }}</strong>
       <small class="metric-flat">Released PF per registered patient</small>
     </article>
   </div>

@@ -122,7 +122,7 @@
   <div class="cards mb-8">
 
     <div class="card card-patients">
-      <div class="card-title">Discharged Patients (since 2025)</div>
+      <div class="card-title">Discharged Patients (This year)</div>
       <div class="card-value">{{ patient_count|abbrev }}</div>
       <a href="{% url 'patients' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
     </div>
@@ -130,16 +130,16 @@
     <div class="card card-transactions">
       <div class="card-title">Statement of Account</div>
       <div class="card-value text-5xl">₱{{total_soa_amount|abbrev}}</div>
-      <div class="text-sm mt-2">Total Earnings Since 2025</div>
+      <div class="text-sm mt-2">Total Earning This Year</div>
       <div class="text-xs opacity-80 mt-1">{{ transaction_count|intcomma }} SOA Records</div>
       <a href="{% url 'transactions' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
     </div>
 
-    <div class="card card-statements">
+    <!-- <div class="card card-statements">
       <div class="card-title">For Processing</div>
       <div class="card-value">{{ statement_count }}</div>
       <a href="{% url 'statements' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
-    </div>
+    </div> -->
   </div>
 
   <!-- Other sections (Transactions, Patients, SOA) remain the same -->
