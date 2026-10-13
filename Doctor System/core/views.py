@@ -18,6 +18,13 @@ from .models import EmdDoctor, Patient, PFTransaction, StatementOfAccount, UserP
 
 from .forms import ManagedUserCreateForm, ManagedUserUpdateForm, ManagedUserPasswordForm, EmdDoctorForm, PatientForm, PFTransactionForm, StatementOfAccountForm
 from .decorators import admin_required, doctor_required, billing_required, accounting_required
+from .doctor_account_links import (
+    get_doctor_username_map,
+    get_linked_doctors_for_user,
+    get_linked_user_for_doctor,
+    remove_account_doctor_links,
+    save_doctor_account_link,
+)
 
 def staff_required(view_func):
     return user_passes_test(lambda user: user.is_staff, login_url='login')(view_func)
@@ -100,13 +107,17 @@ def password_change_required_view(request):
 def user_management_list_view(request):
     roles = dict(UserProfile.ROLE_CHOICES)
     profile_roles = dict(UserProfile.objects.values_list('user_id', 'role'))
+    doctor_records = list(EmdDoctor.objects.order_by('pk_emddoctors'))
+    linked_usernames = get_doctor_username_map(doctor_records)
     doctor_links = {}
-    for doctor in EmdDoctor.objects.filter(doctorsid__isnull=False).order_by('pk_emddoctors'):
-        doctor_links.setdefault(doctor.doctorsid, []).append(doctor.doctors_name)
+    for doctor in doctor_records:
+        username = linked_usernames.get(doctor.pk_emddoctors)
+        if username:
+            doctor_links.setdefault(username, []).append(doctor.doctors_name)
 
     rows = []
     for user in User.objects.order_by('username'):
-        linked_doctors = doctor_links.get(user.pk, [])
+        linked_doctors = doctor_links.get(user.username, [])
         rows.append({
             'user': user,
             'role': roles.get(profile_roles.get(user.pk), 'Unassigned'),
@@ -126,10 +137,8 @@ def user_management_create_view(request):
             locked_doctor = None
             if doctor:
                 locked_doctor = EmdDoctor.objects.select_for_update().get(pk=doctor.pk_emddoctors)
-                if (
-                    locked_doctor.doctorsid is not None
-                    and User.objects.filter(pk=locked_doctor.doctorsid).exists()
-                ):
+                linked_username = get_doctor_username_map().get(locked_doctor.pk_emddoctors)
+                if linked_username:
                     form.add_error('doctor', 'That doctor record is already linked to an account.')
                     return render(request, 'user_management_form.html', {
                         'form': form, 'title': 'Create account',
@@ -143,9 +152,8 @@ def user_management_create_view(request):
                 user=user,
                 defaults={'role': role, 'must_change_password': True},
             )
-            if locked_doctor:
-                locked_doctor.doctorsid = user.pk
-                locked_doctor.save(update_fields=['doctorsid'])
+        if locked_doctor:
+            save_doctor_account_link(locked_doctor, user)
 
         return _issue_temporary_password(
             request, user, doctor if role == 'doctor' else None,
@@ -158,6 +166,7 @@ def user_management_create_view(request):
 @admin_required
 def user_management_update_view(request, user_id):
     managed_user = get_object_or_404(User, pk=user_id)
+    original_username = managed_user.username
     form = ManagedUserUpdateForm(request.POST or None, instance=managed_user)
     if request.method == 'POST' and form.is_valid():
         role = form.cleaned_data['role']
@@ -185,22 +194,15 @@ def user_management_update_view(request, user_id):
             })
 
         with transaction.atomic():
-            doctor_ids = Q(doctorsid=managed_user.pk)
-            if doctor:
-                doctor_ids |= Q(pk_emddoctors=doctor.pk_emddoctors)
-            locked_doctors = list(
-                EmdDoctor.objects.select_for_update().filter(doctor_ids).order_by('pk_emddoctors')
+            locked_doctor = (
+                EmdDoctor.objects.select_for_update().get(pk=doctor.pk_emddoctors)
+                if doctor else None
             )
-            locked_doctor = next(
-                (item for item in locked_doctors if doctor and item.pk_emddoctors == doctor.pk_emddoctors),
-                None,
+            linked_username = (
+                get_doctor_username_map().get(locked_doctor.pk_emddoctors)
+                if locked_doctor else None
             )
-            if (
-                doctor
-                and locked_doctor
-                and locked_doctor.doctorsid not in (None, managed_user.pk)
-                and User.objects.filter(pk=locked_doctor.doctorsid).exists()
-            ):
+            if linked_username and linked_username != original_username:
                 form.add_error('doctor', 'That doctor record is already linked to another account.')
                 return render(request, 'user_management_form.html', {
                     'form': form, 'title': f'Edit {managed_user.username}',
@@ -213,10 +215,10 @@ def user_management_update_view(request, user_id):
                 managed_user.is_superuser = False
             managed_user.save(update_fields=['is_staff', 'is_superuser'])
             UserProfile.objects.update_or_create(user=managed_user, defaults={'role': role})
-            EmdDoctor.objects.filter(doctorsid=managed_user.pk).update(doctorsid=None)
-            if locked_doctor:
-                locked_doctor.doctorsid = managed_user.pk
-                locked_doctor.save(update_fields=['doctorsid'])
+
+        remove_account_doctor_links(original_username)
+        if locked_doctor:
+            save_doctor_account_link(locked_doctor, managed_user)
 
         messages.success(request, f'Account for {managed_user.username} updated.')
         return redirect('user_management')
@@ -234,7 +236,7 @@ def user_management_password_view(request, user_id):
             role = managed_user.userprofile.role
         except UserProfile.DoesNotExist:
             role = None
-        doctor = EmdDoctor.objects.filter(doctorsid=managed_user.pk).first() if role == 'doctor' else None
+        doctor = next(iter(get_linked_doctors_for_user(managed_user)), None) if role == 'doctor' else None
         return _issue_temporary_password(request, managed_user, doctor)
     return render(request, 'user_password_reset.html', {
         'managed_user': managed_user,
@@ -270,7 +272,7 @@ def get_current_doctor(request):
 
     import re
 
-    linked_doctors = list(EmdDoctor.objects.filter(doctorsid=request.user.pk))
+    linked_doctors = get_linked_doctors_for_user(request.user)
     if linked_doctors:
         return linked_doctors[0] if len(linked_doctors) == 1 and linked_doctors[0].active else None
 
@@ -650,7 +652,7 @@ def doctor_detail_view(request, pk):
 @admin_required
 def doctor_reset_password_view(request, pk):
     doctor = get_object_or_404(EmdDoctor, pk_emddoctors=pk)
-    user = User.objects.filter(pk=doctor.doctorsid).first()
+    user = get_linked_user_for_doctor(doctor)
     if not user:
         messages.error(request, 'This doctor record is not linked to a user account. Link or create the account in User Management first.')
         return redirect('user_management')

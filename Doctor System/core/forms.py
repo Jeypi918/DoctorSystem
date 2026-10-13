@@ -1,14 +1,23 @@
 from django import forms
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.models import User
-from django.db.models import OuterRef, Subquery
+from django.db.models import Case, CharField, Value, When
 from .models import EmdDoctor, Patient, PFTransaction, StatementOfAccount, UserProfile
+from .doctor_account_links import get_doctor_username_map, get_linked_doctors_for_user
 
 
 def doctor_records_with_accounts():
-    account_username = User.objects.filter(pk=OuterRef('doctorsid')).values('username')[:1]
+    linked_usernames = get_doctor_username_map()
+    linked_cases = [
+        When(pk_emddoctors=doctor_id, then=Value(username))
+        for doctor_id, username in linked_usernames.items()
+    ]
     return EmdDoctor.objects.annotate(
-        linked_account_username=Subquery(account_username),
+        linked_account_username=Case(
+            *linked_cases,
+            default=Value(''),
+            output_field=CharField(),
+        ),
     ).order_by('doctors_name')
 
 
@@ -77,7 +86,7 @@ class ManagedUserUpdateForm(forms.ModelForm):
             self.fields['role'].initial = self.instance.userprofile.role
         except UserProfile.DoesNotExist:
             pass
-        linked_doctor = EmdDoctor.objects.filter(doctorsid=self.instance.pk).order_by('pk_emddoctors').first()
+        linked_doctor = next(iter(get_linked_doctors_for_user(self.instance)), None)
         if linked_doctor:
             self.fields['doctor'].initial = linked_doctor
 
@@ -114,7 +123,7 @@ class EmdDoctorForm(forms.ModelForm):
 
     class Meta:
         model = EmdDoctor
-        fields = ['doctors_name', 'smsplusmobileno', 'tin', 'prctype', 'prcno', 'prcexpdate', 'phicno', 'phicexpdate', 'pmccno', 'doctorsid', 'bankacctname', 'bankacctno', 's2no', 's2expirydate', 'dctrcategory', 'specialization', 'birthdate', 'classcode', 'ewtrate']
+        fields = ['doctors_name', 'smsplusmobileno', 'tin', 'prctype', 'prcno', 'prcexpdate', 'phicno', 'phicexpdate', 'pmccno', 'bankacctname', 'bankacctno', 's2no', 's2expirydate', 'dctrcategory', 'specialization', 'birthdate', 'classcode', 'ewtrate']
         exclude = ['user', 'active', 'fk_psphicpfgroup', 'phicissuancedate', 'vatcondition', 'service_type', 'specialize', 'pk_emddoctors']
         widgets = {
             'doctors_name': forms.TextInput(attrs={'class': 'form-input'}),

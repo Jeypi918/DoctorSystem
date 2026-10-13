@@ -101,23 +101,21 @@
   </section>
 
   <div class="analytics-grid">
-    <article class="analytics-panel">
-      <div class="analytics-panel-heading">
-        <div><h3>Monthly Released PF</h3><p>Monthly trend by payment mode</p></div>
-        <span class="analytics-mark analytics-mark-teal"><i class="fas fa-chart-line"></i></span>
-      </div>
-      <div class="analytics-chart">
-        <canvas id="released-monthly-chart" aria-label="Monthly released professional fees by payment mode" role="img"></canvas>
-      </div>
-    </article>
 
-    <article class="analytics-panel">
+    
+    <article class="analytics-panel next-release-panel">
       <div class="analytics-panel-heading">
-        <div><h3>Yearly Released PF</h3><p>Annual collections by payment mode</p></div>
-        <span class="analytics-mark analytics-mark-blue"><i class="fas fa-calendar-check"></i></span>
+        <div><h3>Next Check Release</h3><p>Earliest unreleased check date</p></div>
+        <span class="analytics-mark analytics-mark-gold"><i class="fas fa-hourglass-half"></i></span>
       </div>
-      <div class="analytics-chart">
-        <canvas id="released-yearly-chart" aria-label="Yearly released professional fees by payment mode" role="img"></canvas>
+      <div class="next-release-value">
+        {% if doctor_analytics.next_check_release %}
+          <strong>{{ doctor_analytics.next_check_release|date:"F Y" }}</strong>
+          <span>{{ doctor_analytics.next_check_release|date:"M j, Y" }}</span>
+        {% else %}
+          <strong>No scheduled date</strong>
+          <span>There are no future unreleased check dates.</span>
+        {% endif %}
       </div>
     </article>
 
@@ -138,21 +136,29 @@
       </div>
     </article>
 
-    <article class="analytics-panel next-release-panel">
+
+
+    <article class="analytics-panel">
       <div class="analytics-panel-heading">
-        <div><h3>Next Check Release</h3><p>Earliest unreleased check date</p></div>
-        <span class="analytics-mark analytics-mark-gold"><i class="fas fa-hourglass-half"></i></span>
+        <div><h3>Monthly Released PF</h3><p>Monthly trend by payment mode</p></div>
+        <span class="analytics-mark analytics-mark-teal"><i class="fas fa-chart-line"></i></span>
       </div>
-      <div class="next-release-value">
-        {% if doctor_analytics.next_check_release %}
-          <strong>{{ doctor_analytics.next_check_release|date:"F Y" }}</strong>
-          <span>{{ doctor_analytics.next_check_release|date:"M j, Y" }}</span>
-        {% else %}
-          <strong>No scheduled date</strong>
-          <span>There are no future unreleased check dates.</span>
-        {% endif %}
+      <div class="analytics-chart">
+        <canvas id="released-monthly-chart" aria-label="Monthly released professional fees by payment mode" role="img"></canvas>
       </div>
     </article>
+
+    <article class="analytics-panel">
+      <div class="analytics-panel-heading">
+        <div><h3>Yearly Released PF</h3><p>Annual collections by payment mode</p></div>
+        <span class="analytics-mark analytics-mark-blue"><i class="fas fa-calendar-check"></i></span>
+      </div>
+      <div class="analytics-chart">
+        <canvas id="released-yearly-chart" aria-label="Yearly released professional fees by payment mode" role="img"></canvas>
+      </div>
+    </article>
+
+    
 
   </div>
 </section>
