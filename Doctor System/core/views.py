@@ -1041,6 +1041,7 @@ class ReleasedCheckListView(ListView):
                 Q(remarks__icontains=q) |
                 Q(admissiontype__icontains=q) |
                 Q(admissionno__icontains=q) |
+                Q(hospplan__icontains=q) |
                 Q(status__icontains=q) |
                 Q(patientname__icontains=q) |
                 Q(patientnameinitials__icontains=q) |
@@ -1152,6 +1153,7 @@ class OutstandingReportListView(ListView):
                 Q(PFRFtype__icontains=q) |
                 Q(admissiontype__icontains=q) |
                 Q(admissionno__icontains=q) |
+                Q(hospplan__icontains=q) |
                 Q(status__icontains=q) |
                 Q(patientname__icontains=q) |
                 Q(patientnameinitials__icontains=q) |

@@ -29,7 +29,8 @@
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Payments Adjustments</th>
               {% endif %}
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Patient Type</th>  
-              <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Patient</th>         
+              <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Patient</th>   
+              <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Payment Mode</th>      
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Amount</th>
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Balance</th>
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Remark Detail</th>
@@ -64,7 +65,8 @@
                 <td class="px-4 py-4 whitespace-nowrap text-sm font-bold text-gray-900 text-center">{{ op.paymentsadjustments|ph_money }}</td>
                 {% endif %}
                 <td class="px-4 py-4 whitespace-nowrap text-sm text-center text-gray-900">{{ op.admissiontype|default:"—" }}</td>
-                <td class="px-4 py-4 whitespace-nowrap text-sm text-center text-gray-900">{{ op.patientnameinitials|default:"—" }}</td>    
+                <td class="px-4 py-4 whitespace-nowrap text-sm text-center text-gray-900">{{ op.patientnameinitials|default:"—" }}</td> 
+                <td class="px-4 py-4 whitespace-nowrap text-sm text-center text-gray-900">{{ op.hospplan|default:"—" }}</td> 
                 <td class="px-4 py-4 whitespace-nowrap text-sm text-center font-bold text-gray-900">{{ op.amount|ph_money }}</td>
                 <td class="px-4 py-4 whitespace-nowrap text-sm text-center font-bold text-gray-900  font-semibold">{{ op.balance|ph_money }}</td>
                 <td class="px-4 py-4 text-sm text-center text-gray-900 max-w-xs truncate" title="{{ op.remarkdetail }}">{{ op.remarkdetail|default:"—" |truncatechars:40 }}</td>
