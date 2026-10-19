@@ -1,10 +1,11 @@
-{% extends 'base.html' %}
-{% load abbreviate_tags %}
-{% load humanize %}
-{% block content %}
-<div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-6 border-b-2 border-gray-200">
-  <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-2 md:mb-0">Welcome, {{ welcome_display }}</h1>
-</div>
+  {% extends 'base.html' %}
+  {% load abbreviate_tags %}
+  {% load humanize %}
+  {% block content %}
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-6 border-b-2 border-gray-200">
+    <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-2 md:mb-0">Welcome, {{ welcome_display }}</h1>
+  </div>
+
 
 <div class="cards">
 
@@ -89,12 +90,10 @@
   </div>
 
   <section class="this-month" aria-labelledby="this-month-heading">
-    <div class="this-month-heading">
-      <div><p class="analytics-eyebrow">Current activity</p><h2 id="this-month-heading">{{ doctor_analytics.this_month.label }}</h2></div>
-    </div>
     <div class="this-month-metrics">
-      <div><span>Patients</span><strong>{{ doctor_analytics.this_month.patients|intcomma }}</strong></div>
+      <div class="this-month-period"><h2 id="this-month-heading">Current Activity</h2><strong>{{ doctor_analytics.this_month.label }}</strong></div>
       <div><span>Released PF</span><strong>₱{{ doctor_analytics.this_month.released_pf|floatformat:0|intcomma }}</strong></div>
+      <div><span>Patients</span><strong>{{ doctor_analytics.this_month.patients|intcomma }}</strong></div>
       <div><span>Pending PF</span><strong>₱{{ doctor_analytics.this_month.pending_pf|floatformat:0|intcomma }}</strong></div>
       <!-- <div><span>SOA Created</span><strong>{{ doctor_analytics.this_month.soa_created|intcomma }}</strong></div> -->
     </div>
@@ -105,17 +104,63 @@
     
     <article class="analytics-panel next-release-panel">
       <div class="analytics-panel-heading">
-        <div><h3>Next Check Release</h3><p>Earliest unreleased check date</p></div>
-        <span class="analytics-mark analytics-mark-gold"><i class="fas fa-hourglass-half"></i></span>
+        <div><h3>Patient Type Summary</h3><p>Released checks by patient type</p></div>
+        <span class="analytics-mark analytics-mark-gold"><i class="fas fa-users"></i></span>
       </div>
-      <div class="next-release-value">
-        {% if doctor_analytics.next_check_release %}
-          <strong>{{ doctor_analytics.next_check_release|date:"F Y" }}</strong>
-          <span>{{ doctor_analytics.next_check_release|date:"M j, Y" }}</span>
-        {% else %}
-          <strong>No scheduled date</strong>
-          <span>There are no future unreleased check dates.</span>
-        {% endif %}
+      <div class="analytics-table-wrap">
+        <table class="analytics-table">
+          <thead><tr><th>Type</th><th class="amount-cell">Count</th><th class="amount-cell">Amount</th></tr></thead>
+          <tbody>
+
+            {% for item in doctor_analytics.released_patient_type_summary %}
+              {% if item.type == 'IPD' %}
+              <tr>
+                <td>{{ item.type }}</td>
+                <td class="amount-cell">{{ item.count|intcomma }}</td>
+                <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
+              </tr>
+              {% endif %}
+            {% endfor %}
+
+            {% for item in doctor_analytics.released_patient_type_summary %}
+              {% if item.type == 'OPD' %}
+              <tr>
+                <td>{{ item.type }}</td>
+                <td class="amount-cell">{{ item.count|intcomma }}</td>
+                <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
+              </tr>
+              {% endif %}
+            {% endfor %}
+
+            {% for item in doctor_analytics.released_patient_type_summary %}
+              {% if item.type == 'ERD' %}
+              <tr>
+                <td>{{ item.type }}</td>
+                <td class="amount-cell">{{ item.count|intcomma }}</td>
+                <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
+              </tr>
+              {% endif %}
+            {% endfor %}
+
+            {% for item in doctor_analytics.released_patient_type_summary %}
+              {% if item.type == 'Unspecified' %}
+              <tr>
+                <td>{{ item.type }}</td>
+                <td class="amount-cell">{{ item.count|intcomma }}</td>
+                <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
+              </tr>
+              {% endif %}
+            {% endfor %}
+
+          </tbody>
+          <tfoot>
+            <tr>
+              <th>Total</th>
+              <td class="amount-cell">{{ doctor_analytics.released_patient_summary_total.patient_count|intcomma }}</td>
+              <td class="amount-cell">₱{{ doctor_analytics.released_patient_summary_total.amount|default:0|floatformat:2|intcomma }}</td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
     </article>
 
@@ -246,6 +291,7 @@
       }
     });
   }
+
 </script>
 {% endif %}
 {% endblock %}

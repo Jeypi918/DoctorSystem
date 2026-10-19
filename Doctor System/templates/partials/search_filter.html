@@ -2,7 +2,7 @@
   <div class="flex flex-wrap items-end gap-4">
 
     <!-- Search -->
-    <div class="flex-1 min-w-[250px]">
+    <div class="flex-1 {% if show_check_filters %}min-w-[180px]{% else %}min-w-[250px]{% endif %}">
       <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
       <div class="relative">
         <input
@@ -37,6 +37,28 @@ placeholder="Search"
         class="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-navy-500"
       >
     </div>
+
+    {% if show_check_filters %}
+    <div>
+      <label class="block text-sm font-medium text-gray-700 mb-2">Patient Type</label>
+      <select name="patient_type" class="px-3 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-navy-500">
+        <option value="">All</option>
+        {% for choice in patient_type_choices %}
+        <option value="{{ choice }}" {% if request.GET.patient_type == choice %}selected{% endif %}>{{ choice }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-gray-700 mb-2">Payment Mode</label>
+      <select name="payment_mode" class="px-3 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-navy-500">
+        <option value="">All</option>
+        {% for choice in payment_mode_choices %}
+        <option value="{{ choice }}" {% if request.GET.payment_mode == choice %}selected{% endif %}>{{ choice }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
 
     <!-- Filter Button -->
     <div>

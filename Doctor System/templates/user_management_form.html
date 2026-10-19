@@ -3,7 +3,7 @@
 <div class="max-w-3xl mx-auto px-4 py-8">
   <div class="mb-6 pb-5 border-b border-gray-200">
     <h1 class="text-3xl font-bold text-gray-900">{{ title }}</h1>
-    {% if managed_user %}<p class="mt-2 text-sm text-gray-600">Update account details, role, doctor link, or access status.</p>{% else %}<p class="mt-2 text-sm text-gray-600">A doctor account’s temporary password is Lastname + birth month and year (MMYYYY), based on the linked doctor record. Other accounts receive a random temporary password. Users must change it at first sign-in.</p>{% endif %}
+    {% if managed_user %}<p class="mt-2 text-sm text-gray-600">Update account details, role, doctor link, or access status.</p>{% else %}<p class="mt-2 text-sm text-gray-600">A doctor account’s temporary password is the birth month and two-digit birth year (MMYY), based on the linked doctor record. Other accounts receive a random temporary password. Users must change it at first sign-in.</p>{% endif %}
   </div>
 
   <form method="post" class="bg-white p-6 rounded-lg shadow">

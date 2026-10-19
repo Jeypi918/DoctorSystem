@@ -56,7 +56,7 @@
           class="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-navy-500 bg-white"
         >
           {% for t in patient_type_choices %}
-            <option value="{{ t }}" {% if request.GET.patient_type == t %}selected{% endif %}>{{ t }}</option>
+            <option value="{{ t }}" {% if request.GET.patient_type == t %}selected{% endif %}>{% if t == 'Inpatient' %}IPD{% elif t == 'Outpatient' %}OPD{% elif t == 'Emergency' %}ERD{% else %}{{ t }}{% endif %}</option>
           {% endfor %}
         </select>
       </div>
@@ -90,6 +90,7 @@
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Doctor Code</th> 
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Doctor Name</th>
               {% endif %}
+              <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Patient Type</th>
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Patient ID</th>
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Patient Name</th>
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Birthdate</th>
@@ -98,7 +99,7 @@
               <!-- <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Doctor Code</th> -->
               <!-- <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Doctor Name</th> -->
               <!-- <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Citizenship</th> -->
-              <!-- <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Patient Type</th> -->
+              
               <!-- <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Room No</th> -->
               <!-- <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Guarantors</th> -->
             </tr>
@@ -113,6 +114,7 @@
                 <td class="px-4 py-4 text-center whitespace-nowrap font-semibold text-gray-900">{{ patient.doctors_code|default:"—" }}</td>
                 <td class="px-4 py-4 text-center whitespace-nowrap font-semibold text-gray-900">{{ patient.doctor_name|default:"—" }}</td>
                 {% endif %}
+                <td class="px-4 py-4 text-center whitespace-nowrap text-sm font-medium text-gray-900">{% if patient.patient_type == 'Inpatient' %}IPD{% elif patient.patient_type == 'Outpatient' %}OPD{% elif patient.patient_type == 'Emergency' %}ERD{% else %}{{ patient.patient_type|default:"—" }}{% endif %}</td>
                 <td class="px-4 py-4 text-center whitespace-nowrap font-semibold text-gray-900">{{ patient.patient_id }}</td>
                 <td class="px-4 py-4 text-center whitespace-nowrap text-sm font-medium text-gray-900">{{ patient.patient_display_name }}</td>
                 <td class="px-4 py-4 text-center whitespace-nowrap text-sm font-medium text-gray-900">{{ patient.birthdate|date:"m/d/Y"|default:"—" }}</td>
@@ -120,7 +122,7 @@
                 <!-- <td class="px-4 py-4 text-center whitespace-nowrap text-sm font-medium text-gray-900">{{ patient.doctors_code|default:"—" }}</td>
                 <td class="px-4 py-4 text-sm text-gray-900 max-w-xs truncate" title="{{ patient.doctor_name }}">{{ patient.doctor_name|default:"—" |truncatechars:40 }}</td>
                 <td class="px-4 py-4 text-center whitespace-nowrap text-sm font-medium text-gray-900">{{ patient.citizenship|default:"—" }}</td>
-                <td class="px-4 py-4 text-center whitespace-nowrap text-sm font-medium text-gray-900">{{ patient.patient_type|default:"—" }}</td>
+                
                 <td class="px-4 py-4 text-center whitespace-nowrap text-sm font-medium text-gray-900">{{ patient.roomno|default:"—" }}</td>
                 <td class="px-4 py-4 text-sm text-gray-900 max-w-xs truncate" title="{{ patient.guarantors }}">{{ patient.guarantors|default:"—" |truncatechars:40 }}</td> -->
               </tr>

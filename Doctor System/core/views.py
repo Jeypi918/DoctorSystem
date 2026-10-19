@@ -11,7 +11,7 @@ from django.views.generic import ListView
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
 from django.contrib import messages
-from django.db.models import Q, Sum
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 from django.db import IntegrityError, connection, transaction
 from .models import EmdDoctor, Patient, PFTransaction, StatementOfAccount, UserProfile, ReleasedCheck, UnreleasedCheck, OutstandingPayable, APV, CheckReport, Patientlist
@@ -54,7 +54,7 @@ def logout_view(request):
 
 
 def _doctor_temporary_password(doctor):
-    if not doctor or not doctor.last_name or not doctor.birthdate:
+    if not doctor or not doctor.birthdate:
         return None
 
     birthdate = doctor.birthdate
@@ -71,7 +71,7 @@ def _doctor_temporary_password(doctor):
     if not isinstance(birthdate, date):
         return None
 
-    return f"{doctor.last_name.strip().title()}{birthdate.month:02d}{birthdate.year:04d}"
+    return f"{birthdate.month:02d}{birthdate.year % 100:02d}"
 
 
 def _issue_temporary_password(request, user, doctor=None):
@@ -450,6 +450,34 @@ def home_view(request):
             | Q(releasedate__isnull=True, checkdate__range=(coverage_start, today))
         ).values('checkdate', 'releasedate', 'amount', 'hospplan')
 
+        released_patient_checks = doctor_released_checks.filter(
+            Q(releasedate__range=(coverage_start, today))
+            | Q(releasedate__isnull=True, checkdate__range=(coverage_start, today))
+        )
+        released_patient_type_summary = [
+            {
+                'type': row['admissiontype'] or 'Unspecified',
+                'count': row['patient_count'],
+                'amount': row['amount'] or 0,
+            }
+            for row in released_patient_checks.values('admissiontype').annotate(
+                patient_count=Count(
+                    'patientnameinitials',
+                    filter=~Q(patientnameinitials=''),
+                    distinct=True,
+                ),
+                amount=Sum('amount'),
+            ).order_by('admissiontype')
+        ]
+        released_patient_summary_total = released_patient_checks.aggregate(
+            patient_count=Count(
+                'patientnameinitials',
+                filter=~Q(patientnameinitials=''),
+                distinct=True,
+            ),
+            amount=Sum('amount'),
+        )
+
         released_by_month = defaultdict(lambda: defaultdict(float))
         released_by_year = defaultdict(lambda: defaultdict(float))
         released_by_mode = defaultdict(float)
@@ -509,10 +537,6 @@ def home_view(request):
                 if month_start <= pending_date <= today:
                     pending_this_month += amount
 
-        next_check_release = doctor_unreleased_checks.filter(
-            checkdate__gte=today
-        ).order_by('checkdate').values_list('checkdate', flat=True).first()
-
         statements_this_month = StatementOfAccount.objects.filter(
             doctor=my_doctor,
             created_at__date__range=(month_start, today),
@@ -559,7 +583,8 @@ def home_view(request):
             'patient_change_abs_pct': abs(round((patients_ytd - patients_prior_ytd) / patients_prior_ytd * 100, 1)) if patients_prior_ytd else 0,
             'pending_total': pending_total,
             'pending_check_count': pending_check_count,
-            'next_check_release': normalize_date(next_check_release),
+            'released_patient_type_summary': released_patient_type_summary,
+            'released_patient_summary_total': released_patient_summary_total,
             'average_pf_per_patient': released_total / coverage_patient_count if coverage_patient_count else 0,
             'this_month': {
                 'label': today.strftime('%B %Y'),
@@ -1031,6 +1056,8 @@ class ReleasedCheckListView(ListView):
         q = self.request.GET.get('q', '').strip()
         date_from = self.request.GET.get('date_from')
         date_to = self.request.GET.get('date_to')
+        patient_type = self.request.GET.get('patient_type', '').strip()
+        payment_mode = self.request.GET.get('payment_mode', '').strip()
 
         if q:
             queryset = queryset.filter(
@@ -1052,6 +1079,10 @@ class ReleasedCheckListView(ListView):
             queryset = queryset.filter(releasedate__gte=date_from)
         if date_to:
             queryset = queryset.filter(releasedate__lte=date_to)
+        if patient_type:
+            queryset = queryset.filter(admissiontype__iexact=patient_type)
+        if payment_mode:
+            queryset = queryset.filter(hospplan__iexact=payment_mode)
 
         return queryset
 
@@ -1060,6 +1091,21 @@ class ReleasedCheckListView(ListView):
         query_params = self.request.GET.copy()
         query_params.pop('page', None)
         context['query_params'] = query_params.urlencode()
+        context['show_check_filters'] = True
+        context['patient_type_choices'] = (
+            ReleasedCheck.objects.exclude(admissiontype__isnull=True)
+            .exclude(admissiontype='')
+            .order_by('admissiontype')
+            .values_list('admissiontype', flat=True)
+            .distinct()
+        )
+        context['payment_mode_choices'] = (
+            ReleasedCheck.objects.exclude(hospplan__isnull=True)
+            .exclude(hospplan='')
+            .order_by('hospplan')
+            .values_list('hospplan', flat=True)
+            .distinct()
+        )
         return context
 
 
@@ -1084,6 +1130,8 @@ class UnreleasedCheckListView(ListView):
         q = self.request.GET.get('q', '').strip()
         date_from = self.request.GET.get('date_from')
         date_to = self.request.GET.get('date_to')
+        patient_type = self.request.GET.get('patient_type', '').strip()
+        payment_mode = self.request.GET.get('payment_mode', '').strip()
 
         if q:
             queryset = queryset.filter(
@@ -1104,6 +1152,10 @@ class UnreleasedCheckListView(ListView):
             queryset = queryset.filter(checkdate__gte=date_from)
         if date_to:
             queryset = queryset.filter(checkdate__lte=date_to)
+        if patient_type:
+            queryset = queryset.filter(admissiontype__iexact=patient_type)
+        if payment_mode:
+            queryset = queryset.filter(hospplan__iexact=payment_mode)
         discharge_from = self.request.GET.get('discharge_from')
         discharge_to = self.request.GET.get('discharge_to')
         if discharge_from:
@@ -1118,6 +1170,21 @@ class UnreleasedCheckListView(ListView):
         query_params = self.request.GET.copy()
         query_params.pop('page', None)
         context['query_params'] = query_params.urlencode()
+        context['show_check_filters'] = True
+        context['patient_type_choices'] = (
+            UnreleasedCheck.objects.exclude(admissiontype__isnull=True)
+            .exclude(admissiontype='')
+            .order_by('admissiontype')
+            .values_list('admissiontype', flat=True)
+            .distinct()
+        )
+        context['payment_mode_choices'] = (
+            UnreleasedCheck.objects.exclude(hospplan__isnull=True)
+            .exclude(hospplan='')
+            .order_by('hospplan')
+            .values_list('hospplan', flat=True)
+            .distinct()
+        )
         return context
 
 
@@ -1142,6 +1209,8 @@ class OutstandingReportListView(ListView):
         q = self.request.GET.get('q', '').strip()
         date_from = self.request.GET.get('date_from')
         date_to = self.request.GET.get('date_to')
+        patient_type = self.request.GET.get('patient_type', '').strip()
+        payment_mode = self.request.GET.get('payment_mode', '').strip()
 
         if q:
             queryset = queryset.filter(
@@ -1164,6 +1233,10 @@ class OutstandingReportListView(ListView):
             queryset = queryset.filter(duedate__gte=date_from)
         if date_to:
             queryset = queryset.filter(duedate__lte=date_to)
+        if patient_type:
+            queryset = queryset.filter(admissiontype__iexact=patient_type)
+        if payment_mode:
+            queryset = queryset.filter(hospplan__iexact=payment_mode)
         discharge_from = self.request.GET.get('discharge_from')
         discharge_to = self.request.GET.get('discharge_to')
         if discharge_from:
@@ -1178,6 +1251,21 @@ class OutstandingReportListView(ListView):
         query_params = self.request.GET.copy()
         query_params.pop('page', None)
         context['query_params'] = query_params.urlencode()
+        context['show_check_filters'] = True
+        context['patient_type_choices'] = (
+            OutstandingPayable.objects.exclude(admissiontype__isnull=True)
+            .exclude(admissiontype='')
+            .order_by('admissiontype')
+            .values_list('admissiontype', flat=True)
+            .distinct()
+        )
+        context['payment_mode_choices'] = (
+            OutstandingPayable.objects.exclude(hospplan__isnull=True)
+            .exclude(hospplan='')
+            .order_by('hospplan')
+            .values_list('hospplan', flat=True)
+            .distinct()
+        )
         return context
 
 class APVListView(ListView):
