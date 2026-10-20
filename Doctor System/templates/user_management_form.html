@@ -3,7 +3,7 @@
 <div class="max-w-3xl mx-auto px-4 py-8">
   <div class="mb-6 pb-5 border-b border-gray-200">
     <h1 class="text-3xl font-bold text-gray-900">{{ title }}</h1>
-    {% if managed_user %}<p class="mt-2 text-sm text-gray-600">Update account details, role, doctor link, or access status.</p>{% else %}<p class="mt-2 text-sm text-gray-600">A doctor account’s temporary password is the birth month and two-digit birth year (MMYY), based on the linked doctor record. Other accounts receive a random temporary password. Users must change it at first sign-in.</p>{% endif %}
+    {% if managed_user %}<p class="mt-2 text-sm text-gray-600">Update account details, role, doctor link, or access status.</p>{% else %}<p class="mt-2 text-sm text-gray-600">A Doctor account’s temporary password is based on the linked doctor record. Other accounts receive a random temporary password. Users must change it at first sign-in.</p>{% endif %}
   </div>
 
   <form method="post" class="bg-white p-6 rounded-lg shadow">
@@ -19,14 +19,14 @@
               <label class="block p-3 hover:bg-gray-50 cursor-pointer" data-doctor-option data-search="no doctor record">
                 <input type="radio" name="{{ field.html_name }}" value="" {% if not field.value %}checked{% endif %}>
                 <span class="ml-2 font-medium text-gray-800">No doctor record</span>
-                <span class="block ml-6 text-sm text-gray-500">Choose this only for non-doctor accounts.</span>
+                <span class="block ml-6 text-sm text-gray-500">Choose this only for accounts without a doctor link.</span>
               </label>
               {% for doctor_record in field.field.queryset %}
                 <label class="block p-3 hover:bg-gray-50 cursor-pointer" data-doctor-option data-search="{{ doctor_record.doctors_name|lower }} {{ doctor_record.pk_emddoctors }} {{ doctor_record.prcno|lower }} {{ doctor_record.email|default:''|lower }} {{ doctor_record.specialization|default:''|lower }} {{ doctor_record.specialize|default:''|lower }}">
-                  <input type="radio" name="{{ field.html_name }}" value="{{ doctor_record.pk_emddoctors }}" {% if field.value|stringformat:'s' == doctor_record.pk_emddoctors|stringformat:'s' %}checked{% endif %} {% if doctor_record.linked_account_username and doctor_record.linked_account_username != managed_user.username %}disabled{% endif %}>
+                  <input type="radio" name="{{ field.html_name }}" value="{{ doctor_record.pk_emddoctors }}" {% if field.value|stringformat:'s' == doctor_record.pk_emddoctors|stringformat:'s' %}checked{% endif %}>
                   <span class="ml-2 font-semibold text-gray-900">{{ doctor_record.doctors_name }}</span>
                   {% if not doctor_record.active %}<span class="ml-2 text-xs font-semibold text-red-700">Inactive</span>{% endif %}
-                  {% if doctor_record.linked_account_username and doctor_record.linked_account_username != managed_user.username %}<span class="ml-2 text-xs font-semibold text-amber-800">Linked to {{ doctor_record.linked_account_username }}</span>{% endif %}
+                  {% if doctor_record.linked_account_username %}<span class="ml-2 text-xs font-semibold text-amber-800">Linked accounts: {{ doctor_record.linked_account_username }}</span>{% endif %}
                   <span class="block ml-6 text-sm text-gray-600">
                     Doctor ID: {{ doctor_record.pk_emddoctors }}
                     {% if doctor_record.prcno %}| PRC: {{ doctor_record.prcno }}{% endif %}
@@ -45,7 +45,7 @@
           {% endif %}
           {% if field.help_text %}<small class="block text-gray-500">{{ field.help_text }}</small>{% endif %}
           {% for error in field.errors %}<span class="block text-sm text-red-700">{{ error }}</span>{% endfor %}
-          {% if field.name == 'doctor' %}<small class="block text-gray-500">Required for doctor accounts; leave empty for other roles.</small>{% endif %}
+          {% if field.name == 'doctor' %}<small class="block text-gray-500">Required for Doctor and Secretary accounts. A record supports one account of each role.</small>{% endif %}
         </div>
       {% endfor %}
     </div>

@@ -6,6 +6,7 @@ class UserProfile(models.Model):
     ROLE_CHOICES = [
         ('admin', 'Admin'),
         ('doctor', 'Doctor'),
+        ('secretary', 'Secretary'),
         ('billing', 'Billing'),
         ('accounting', 'Accounting'),
     ]

@@ -3,6 +3,7 @@
 {% block content %}
 <div class="page-header">
   <h1>Statement of Account</h1>
+  <span class="inline-flex items-center px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-sm font-medium">Data coverage: January 2025 - Present</span>
   <!-- <a href="{% url 'transaction_add' %}" class="btn-primary">+ Add Transaction</a> -->
 </div>
 
@@ -29,7 +30,7 @@
     <a href="{% url 'outstanding_report' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
   </div>
 
-  {% if user.userprofile.role != 'doctor' %}
+  {% if user.userprofile.role != 'doctor' and user.userprofile.role != 'secretary' %}
   <div class="card card-statements">
     <div class="card-title">Accounts Payable Vouchers</div>
     <div class="card-value">{{ apv_count|default:"0"|abbrev }}</div>

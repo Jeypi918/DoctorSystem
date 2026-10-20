@@ -36,7 +36,7 @@
               </td>
               <td class="px-4 py-3 text-sm">{{ row.role }}</td>
               <td class="px-4 py-3 text-sm">
-                {% if row.multiple_doctors %}Multiple links{% elif row.doctor %}{{ row.doctor }}{% elif row.role == 'Doctor' or row.role == 'doctor' %}Not linked{% else %}Not applicable{% endif %}
+                {% if row.multiple_doctors %}Multiple links{% elif row.doctor %}{{ row.doctor }}{% elif row.role == 'Doctor' or row.role == 'doctor' or row.role == 'Secretary' or row.role == 'secretary' %}Not linked{% else %}Not applicable{% endif %}
               </td>
               <td class="px-4 py-3 text-sm">
                 {% if row.user.is_active %}<span class="text-green-700">Active</span>{% else %}<span class="text-red-700">Deactivated</span>{% endif %}

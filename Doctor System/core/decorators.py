@@ -20,7 +20,7 @@ def admin_required(view_func):
 def doctor_required(view_func):
     def check_role(user):
         role = get_user_role(user)
-        return role == 'doctor' or role == 'admin'
+        return role in ('doctor', 'secretary', 'admin')
     return user_passes_test(check_role, login_url='login')(login_required(view_func))
 
 

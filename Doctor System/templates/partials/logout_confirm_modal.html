@@ -1,0 +1,32 @@
+<dialog class="logout-confirm-modal" id="logout-confirm-modal" aria-labelledby="logout-confirm-title">
+  <div class="logout-confirm-content">
+    <h2 id="logout-confirm-title">Are you sure you want to log out?</h2>
+    <div class="logout-confirm-actions">
+        <a href="{% url 'logout' %}">Yes, Log me out</a>
+      <button type="button" data-close-logout-modal>Cancel</button>
+      
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const logoutModal = document.getElementById('logout-confirm-modal');
+
+  document.addEventListener('click', function(event) {
+    const logoutLink = event.target.closest('[data-logout-confirm]');
+    if (logoutLink) {
+      event.preventDefault();
+      logoutModal.showModal();
+    }
+
+    if (event.target.closest('[data-close-logout-modal]')) {
+      logoutModal.close();
+    }
+  });
+
+  logoutModal.addEventListener('click', function(event) {
+    if (event.target === logoutModal) {
+      logoutModal.close();
+    }
+  });
+</script>

@@ -18,14 +18,44 @@ def _connect():
     connection.execute(
         '''
         CREATE TABLE IF NOT EXISTS doctor_account_links (
-            doctor_id INTEGER PRIMARY KEY,
+            doctor_id INTEGER NOT NULL,
             username TEXT NOT NULL,
             doctor_name TEXT NOT NULL DEFAULT '',
             prcno TEXT NOT NULL DEFAULT '',
-            email TEXT NOT NULL DEFAULT ''
+            email TEXT NOT NULL DEFAULT '',
+            PRIMARY KEY (doctor_id, username)
         )
         '''
     )
+    primary_key = [
+        row[1] for row in sorted(
+            (row for row in connection.execute('PRAGMA table_info(doctor_account_links)').fetchall() if row[5]),
+            key=lambda row: row[5],
+        )
+    ]
+    if primary_key != ['doctor_id', 'username']:
+        connection.execute('ALTER TABLE doctor_account_links RENAME TO doctor_account_links_legacy')
+        connection.execute(
+            '''
+            CREATE TABLE doctor_account_links (
+                doctor_id INTEGER NOT NULL,
+                username TEXT NOT NULL,
+                doctor_name TEXT NOT NULL DEFAULT '',
+                prcno TEXT NOT NULL DEFAULT '',
+                email TEXT NOT NULL DEFAULT '',
+                PRIMARY KEY (doctor_id, username)
+            )
+            '''
+        )
+        connection.execute(
+            '''
+            INSERT OR IGNORE INTO doctor_account_links
+                (doctor_id, username, doctor_name, prcno, email)
+            SELECT doctor_id, username, doctor_name, prcno, email
+            FROM doctor_account_links_legacy
+            '''
+        )
+        connection.execute('DROP TABLE doctor_account_links_legacy')
     connection.execute(
         '''
         CREATE TABLE IF NOT EXISTS doctor_account_link_state (
@@ -34,6 +64,7 @@ def _connect():
         )
         '''
     )
+    connection.commit()
     return connection
 
 
@@ -50,8 +81,7 @@ def _save_link(connection, doctor_id, username, doctor_name='', prcno='', email=
         '''
         INSERT INTO doctor_account_links (doctor_id, username, doctor_name, prcno, email)
         VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(doctor_id) DO UPDATE SET
-            username = excluded.username,
+        ON CONFLICT(doctor_id, username) DO UPDATE SET
             doctor_name = excluded.doctor_name,
             prcno = excluded.prcno,
             email = excluded.email
@@ -122,7 +152,7 @@ def _replacement_doctor(link, doctors):
     return None
 
 
-def get_doctor_username_map(doctor_records=None):
+def get_doctor_account_links(doctor_records=None):
     doctors = list(doctor_records if doctor_records is not None else EmdDoctor.objects.all())
     doctors_by_id = {doctor.pk_emddoctors: doctor for doctor in doctors}
     connection = _connect()
@@ -165,11 +195,10 @@ def get_doctor_username_map(doctor_records=None):
                     'prcno': prcno,
                     'email': email,
                 }, doctors)
-                if doctor is None or doctor.pk_emddoctors in resolved:
+                if doctor is None:
                     continue
                 replacements.append((doctor_id, doctor, username))
-            if doctor.pk_emddoctors not in resolved:
-                resolved[doctor.pk_emddoctors] = username
+            resolved.setdefault(doctor.pk_emddoctors, []).append(username)
 
         for old_doctor_id, doctor, username in replacements:
             doctor_name, current_prcno, current_email = _doctor_snapshot(doctor)
@@ -180,16 +209,37 @@ def get_doctor_username_map(doctor_records=None):
                 connection, doctor.pk_emddoctors, username,
                 doctor_name, current_prcno, current_email,
             )
-        for doctor_id, username in resolved.items():
+        for doctor_id, usernames in resolved.items():
             doctor_name, current_prcno, current_email = _doctor_snapshot(doctors_by_id[doctor_id])
-            _save_link(
-                connection, doctor_id, username,
-                doctor_name, current_prcno, current_email,
-            )
+            for username in usernames:
+                _save_link(
+                    connection, doctor_id, username,
+                    doctor_name, current_prcno, current_email,
+                )
         connection.commit()
         return resolved
     finally:
         connection.close()
+
+
+def get_doctor_username_map(doctor_records=None):
+    account_links = get_doctor_account_links(doctor_records)
+    usernames = {
+        username
+        for linked_usernames in account_links.values()
+        for username in linked_usernames
+    }
+    roles = dict(
+        User.objects.filter(username__in=usernames).values_list('username', 'userprofile__role')
+    )
+    return {
+        doctor_id: next(
+            (username for username in linked_usernames if roles.get(username) == 'doctor'),
+            linked_usernames[0],
+        )
+        for doctor_id, linked_usernames in account_links.items()
+        if linked_usernames
+    }
 
 
 def get_linked_doctors_for_user(user):
@@ -199,15 +249,16 @@ def get_linked_doctors_for_user(user):
         if link['username'] == user.username
     ]
     if saved_ids:
-        doctors = list(EmdDoctor.objects.filter(pk_emddoctors__in=saved_ids))
-        if len(doctors) == len(saved_ids):
+        unique_ids = set(saved_ids)
+        doctors = list(EmdDoctor.objects.filter(pk_emddoctors__in=unique_ids))
+        if len(doctors) == len(unique_ids):
             return doctors
 
     doctors = list(EmdDoctor.objects.all())
-    usernames = get_doctor_username_map(doctors)
+    account_links = get_doctor_account_links(doctors)
     return [
         doctor for doctor in doctors
-        if usernames.get(doctor.pk_emddoctors) == user.username
+        if user.username in account_links.get(doctor.pk_emddoctors, [])
     ]
 
 
@@ -220,3 +271,7 @@ def get_linked_user_for_doctor(doctor):
     if not username:
         return None
     return User.objects.filter(username=username).first()
+
+
+def get_doctor_usernames(doctor):
+    return get_doctor_account_links().get(doctor.pk_emddoctors, [])

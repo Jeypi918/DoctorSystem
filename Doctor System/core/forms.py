@@ -3,14 +3,14 @@ from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.models import User
 from django.db.models import Case, CharField, Value, When
 from .models import EmdDoctor, Patient, PFTransaction, StatementOfAccount, UserProfile
-from .doctor_account_links import get_doctor_username_map, get_linked_doctors_for_user
+from .doctor_account_links import get_doctor_account_links, get_linked_doctors_for_user
 
 
 def doctor_records_with_accounts():
-    linked_usernames = get_doctor_username_map()
+    linked_usernames = get_doctor_account_links()
     linked_cases = [
-        When(pk_emddoctors=doctor_id, then=Value(username))
-        for doctor_id, username in linked_usernames.items()
+        When(pk_emddoctors=doctor_id, then=Value(', '.join(usernames)))
+        for doctor_id, usernames in linked_usernames.items()
     ]
     return EmdDoctor.objects.annotate(
         linked_account_username=Case(
@@ -45,7 +45,7 @@ class ManagedUserCreateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['doctor'].queryset = doctor_records_with_accounts()
         self.fields['doctor'].label = 'Doctor record'
-        self.fields['doctor'].help_text = 'All doctor records are listed. Records linked to another account cannot be selected.'
+        self.fields['doctor'].help_text = 'A doctor record can be linked to one Doctor account and one Secretary account.'
         self.fields['doctor'].widget.attrs['class'] = 'form-input'
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-input'
@@ -59,10 +59,11 @@ class ManagedUserCreateForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        if cleaned_data.get('role') == 'doctor' and not cleaned_data.get('doctor'):
-            self.add_error('doctor', 'Select the existing doctor record for this account.')
-        elif cleaned_data.get('role') != 'doctor' and cleaned_data.get('doctor'):
-            self.add_error('doctor', 'Only doctor accounts can be linked to a doctor record.')
+        role = cleaned_data.get('role')
+        if role in ('doctor', 'secretary') and not cleaned_data.get('doctor'):
+            self.add_error('doctor', 'Select the doctor record for this account.')
+        elif role not in ('doctor', 'secretary') and cleaned_data.get('doctor'):
+            self.add_error('doctor', 'Only Doctor and Secretary accounts can be linked to a doctor record.')
         return cleaned_data
 
 
@@ -79,7 +80,7 @@ class ManagedUserUpdateForm(forms.ModelForm):
         self.fields['role'].choices = [('', 'Select role')] + UserProfile.ROLE_CHOICES
         self.fields['doctor'].label = 'Doctor record'
         self.fields['doctor'].queryset = doctor_records_with_accounts()
-        self.fields['doctor'].help_text = 'All doctor records are listed. Records linked to another account cannot be selected.'
+        self.fields['doctor'].help_text = 'A doctor record can be linked to one Doctor account and one Secretary account.'
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-input'
         try:
@@ -92,10 +93,11 @@ class ManagedUserUpdateForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        if cleaned_data.get('role') == 'doctor' and not cleaned_data.get('doctor'):
-            self.add_error('doctor', 'Select the existing doctor record for this account.')
-        elif cleaned_data.get('role') != 'doctor' and cleaned_data.get('doctor'):
-            self.add_error('doctor', 'Only doctor accounts can be linked to a doctor record.')
+        role = cleaned_data.get('role')
+        if role in ('doctor', 'secretary') and not cleaned_data.get('doctor'):
+            self.add_error('doctor', 'Select the doctor record for this account.')
+        elif role not in ('doctor', 'secretary') and cleaned_data.get('doctor'):
+            self.add_error('doctor', 'Only Doctor and Secretary accounts can be linked to a doctor record.')
         return cleaned_data
 
 

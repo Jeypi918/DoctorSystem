@@ -17,15 +17,15 @@
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Doc Date</th>
               <!-- <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Due Date</th> -->
               <!-- <th class="px-4 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">Settlement Date</th> -->
-              {% if request.user.userprofile.role != 'doctor' %}
+              {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Doc Type</th>
               {% endif %}
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Doc No</th>
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Discharge Date</th>
-              {% if request.user.userprofile.role != 'doctor' %}
+              {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Doctor</th>
               {% endif %} 
-              {% if request.user.userprofile.role != 'doctor' %}
+              {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Payments Adjustments</th>
               {% endif %}
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Patient Type</th>  
@@ -34,7 +34,7 @@
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Amount</th>
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Balance</th>
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Remark Detail</th>
-              {% if request.user.userprofile.role != 'doctor' %}
+              {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
               <!-- <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Remarks</th> -->
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Admission Type</th>
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Admission No</th>
@@ -53,15 +53,15 @@
               <td class="px-4 py-4 text-center whitespace-nowrap font-semibold text-gray-900">{{ op.docdate|date:"m/d/Y"|default:"—" }}</td>
                 <!-- <td class="px-4 py-4 whitespace-nowrap text-sm text-center font-medium text-gray-900">{{ op.duedate|date:"m/d/Y"|default:"—" }}</td> -->
                 <!-- <td class="px-4 py-4 whitespace-nowrap text-sm text-center text-gray-900">{{ op.settlementdate|date:"Y-m-d"|default:"—" }}</td> -->
-                {% if request.user.userprofile.role != 'doctor' %}
+                {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
                 <td class="px-4 py-4 whitespace-nowrap text-sm text-center text-gray-900">{{ op.doctype|default:"—" }}</td>
                 {% endif %}
                 <td class="px-4 py-4 whitespace-nowrap text-center font-semibold text-gray-900">{{ op.docno }}</td>
                 <td class="px-4 py-4 whitespace-nowrap text-sm text-center text-gray-900">{{ op.discharge_date|date:"m/d/Y"|default:"—" }}</td>
-                {% if request.user.userprofile.role != 'doctor' %}
+                {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
                 <td class="px-4 py-4 text-sm text-center text-gray-900 max-w-xs truncate" title="{{ op.Vendor }}">{{ op.Vendor|default:"—" |truncatechars:40 }}</td>
                 {% endif %}
-                {% if request.user.userprofile.role != 'doctor' %}
+                {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
                 <td class="px-4 py-4 whitespace-nowrap text-sm font-bold text-gray-900 text-center">{{ op.paymentsadjustments|ph_money }}</td>
                 {% endif %}
                 <td class="px-4 py-4 whitespace-nowrap text-sm text-center text-gray-900">{{ op.admissiontype|default:"—" }}</td>
@@ -70,7 +70,7 @@
                 <td class="px-4 py-4 whitespace-nowrap text-sm text-center font-bold text-gray-900">{{ op.amount|ph_money }}</td>
                 <td class="px-4 py-4 whitespace-nowrap text-sm text-center font-bold text-gray-900  font-semibold">{{ op.balance|ph_money }}</td>
                 <td class="px-4 py-4 text-sm text-center text-gray-900 max-w-xs truncate" title="{{ op.remarkdetail }}">{{ op.remarkdetail|default:"—" |truncatechars:40 }}</td>
-                {% if request.user.userprofile.role != 'doctor' %}
+                {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
                 <!-- <td class="px-4 py-4 text-sm text-center text-gray-900 max-w-xs truncate" title="{{ op.remarks }}">{{ op.remarks|default:"—" |truncatechars:40 }}</td> -->
                 
                 <td class="px-4 py-4 whitespace-nowrap text-sm text-center text-gray-900">{{ op.admissionno|default:"—" }}</td>

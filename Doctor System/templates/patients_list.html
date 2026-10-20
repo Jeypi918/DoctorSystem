@@ -2,11 +2,14 @@
 {% load format_tags %}
 {% block content %}
 <div class="max-w-none mx-auto px-4 py-8 lg:px-2">
-  <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-6 border-b-2 border-gray-200">
-    <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-2 md:mb-0">Discharged Patients</h1>
-    <a href="{% url 'patient_add' %}" class="inline-flex items-center px-6 py-3 bg-navy-500 text-white font-semibold rounded-lg hover:bg-navy-600 transition-colors duration-200 shadow-lg">
-      <i class="fas fa-plus mr-2"></i>Add Patient
-    </a>
+  <div class="flex flex-col items-start mb-8 pb-6 border-b-2 border-gray-200">
+    <div class="flex items-center justify-between gap-4 w-full mb-3">
+      <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Discharged Patients</h1>
+      <a href="{% url 'patient_add' %}" class="inline-flex items-center px-6 py-3 bg-navy-500 text-white font-semibold rounded-lg hover:bg-navy-600 transition-colors duration-200 shadow-lg">
+        <i class="fas fa-plus mr-2"></i>Add Patient
+      </a>
+    </div>
+    <span class="inline-flex items-center px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-sm font-medium">Data coverage: January 2025 - Present</span>
   </div>
 
   <form method="GET" class="mb-8 p-6 bg-white rounded-2xl shadow-lg border">
@@ -86,7 +89,7 @@
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Discharge DateTime</th>
 
 
-              {% if request.user.userprofile.role != 'doctor' %}
+              {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Doctor Code</th> 
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Doctor Name</th>
               {% endif %}
@@ -110,7 +113,7 @@
                 
                 <td class="px-4 py-4 text-center whitespace-nowrap font-semibold text-gray-900">{{ patient.registry_datetime|date:"m/d/Y H:i"|default:"—" }}</td>
                 <td class="px-4 py-4 text-center whitespace-nowrap font-semibold text-gray-900">{{ patient.discharge_datetime|date:"m/d/Y H:i"|default:"—" }}</td>
-                {% if request.user.userprofile.role != 'doctor' %}
+                {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
                 <td class="px-4 py-4 text-center whitespace-nowrap font-semibold text-gray-900">{{ patient.doctors_code|default:"—" }}</td>
                 <td class="px-4 py-4 text-center whitespace-nowrap font-semibold text-gray-900">{{ patient.doctor_name|default:"—" }}</td>
                 {% endif %}

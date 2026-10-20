@@ -9,7 +9,7 @@
 
 <div class="cards">
 
-{% if request.user.userprofile.role != 'doctor' %}
+{% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
 <div class="card card-doctors">
     <div class="card-title">Doctors</div>
     <div class="card-value">{{ doctor_count|abbrev }}</div>
@@ -18,7 +18,7 @@
 {% endif %}
 
 
-  {% if request.user.userprofile.role == 'doctor' %}
+  {% if request.user.userprofile.role == 'doctor' or request.user.userprofile.role == 'secretary' %}
     <div class="card card-patients">
       <div class="card-title">Discharged Patients (this year)</div>
       <div class="card-value">{{ patient_count|abbrev }}</div>

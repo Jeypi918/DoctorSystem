@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import User
 from django.shortcuts import render, redirect, get_object_or_404
+from django.core.exceptions import PermissionDenied
 from django.views.generic import ListView
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
@@ -19,12 +20,28 @@ from .models import EmdDoctor, Patient, PFTransaction, StatementOfAccount, UserP
 from .forms import ManagedUserCreateForm, ManagedUserUpdateForm, ManagedUserPasswordForm, EmdDoctorForm, PatientForm, PFTransactionForm, StatementOfAccountForm
 from .decorators import admin_required, doctor_required, billing_required, accounting_required
 from .doctor_account_links import (
-    get_doctor_username_map,
+    get_doctor_account_links,
     get_linked_doctors_for_user,
     get_linked_user_for_doctor,
     remove_account_doctor_links,
     save_doctor_account_link,
 )
+
+
+def _doctor_link_error(doctor, role, excluded_usernames=()):
+    usernames = get_doctor_account_links().get(doctor.pk_emddoctors, [])
+    usernames = [username for username in usernames if username not in excluded_usernames]
+    linked_roles = dict(
+        User.objects.filter(username__in=usernames).values_list('username', 'userprofile__role')
+    )
+    if role == 'doctor' and any(linked_role == 'doctor' for linked_role in linked_roles.values()):
+        return 'That doctor record already has a Doctor account linked.'
+    if role == 'secretary':
+        if not any(linked_role == 'doctor' for linked_role in linked_roles.values()):
+            return 'Link the Doctor account to this record before adding a Secretary.'
+        if any(linked_role == 'secretary' for linked_role in linked_roles.values()):
+            return 'That doctor record already has a Secretary account linked.'
+    return None
 
 def staff_required(view_func):
     return user_passes_test(lambda user: user.is_staff, login_url='login')(view_func)
@@ -108,11 +125,10 @@ def user_management_list_view(request):
     roles = dict(UserProfile.ROLE_CHOICES)
     profile_roles = dict(UserProfile.objects.values_list('user_id', 'role'))
     doctor_records = list(EmdDoctor.objects.order_by('pk_emddoctors'))
-    linked_usernames = get_doctor_username_map(doctor_records)
+    linked_usernames = get_doctor_account_links(doctor_records)
     doctor_links = {}
     for doctor in doctor_records:
-        username = linked_usernames.get(doctor.pk_emddoctors)
-        if username:
+        for username in linked_usernames.get(doctor.pk_emddoctors, []):
             doctor_links.setdefault(username, []).append(doctor.doctors_name)
 
     rows = []
@@ -137,9 +153,9 @@ def user_management_create_view(request):
             locked_doctor = None
             if doctor:
                 locked_doctor = EmdDoctor.objects.select_for_update().get(pk=doctor.pk_emddoctors)
-                linked_username = get_doctor_username_map().get(locked_doctor.pk_emddoctors)
-                if linked_username:
-                    form.add_error('doctor', 'That doctor record is already linked to an account.')
+                link_error = _doctor_link_error(locked_doctor, role)
+                if link_error:
+                    form.add_error('doctor', link_error)
                     return render(request, 'user_management_form.html', {
                         'form': form, 'title': 'Create account',
                     })
@@ -198,12 +214,12 @@ def user_management_update_view(request, user_id):
                 EmdDoctor.objects.select_for_update().get(pk=doctor.pk_emddoctors)
                 if doctor else None
             )
-            linked_username = (
-                get_doctor_username_map().get(locked_doctor.pk_emddoctors)
+            link_error = (
+                _doctor_link_error(locked_doctor, role, {original_username})
                 if locked_doctor else None
             )
-            if linked_username and linked_username != original_username:
-                form.add_error('doctor', 'That doctor record is already linked to another account.')
+            if link_error:
+                form.add_error('doctor', link_error)
                 return render(request, 'user_management_form.html', {
                     'form': form, 'title': f'Edit {managed_user.username}',
                     'managed_user': managed_user,
@@ -263,7 +279,10 @@ def user_management_temporary_password_view(request, user_id):
 @login_required(login_url='login')
 def get_current_doctor(request):
     """Resolve a doctor from an explicit account link or a unique legacy username."""
-    if not hasattr(request.user, 'userprofile') or request.user.userprofile.role != 'doctor':
+    if not hasattr(request.user, 'userprofile'):
+        return None
+    role = request.user.userprofile.role
+    if role not in ('doctor', 'secretary'):
         return None
 
     username = (request.user.username or '').strip()
@@ -273,6 +292,10 @@ def get_current_doctor(request):
     import re
 
     linked_doctors = get_linked_doctors_for_user(request.user)
+    if role == 'secretary':
+        if len(linked_doctors) != 1:
+            raise PermissionDenied('Secretary accounts must have exactly one linked doctor record.')
+        return linked_doctors[0]
     if linked_doctors:
         return linked_doctors[0] if len(linked_doctors) == 1 and linked_doctors[0].active else None
 
@@ -391,9 +414,16 @@ def home_view(request):
     transaction_count = pf_total
     statement_count = StatementOfAccount.objects.count()
 
-    # Compute welcome display for doctors - Proper case: Dr. Initial Lastname
+    # Use the linked doctor's name for doctors and the account name for secretaries.
     try:
-        if hasattr(request.user, 'userprofile') and request.user.userprofile.role == 'doctor' and my_doctor:
+        if hasattr(request.user, 'userprofile') and request.user.userprofile.role == 'secretary':
+            secretary_name = ' '.join(
+                part.strip()
+                for part in (request.user.first_name, request.user.last_name)
+                if part and part.strip()
+            )
+            welcome_display = secretary_name or request.user.username
+        elif hasattr(request.user, 'userprofile') and request.user.userprofile.role == 'doctor' and my_doctor:
             first_name = (getattr(my_doctor, 'first_name', '') or '').strip()
             last_name = (getattr(my_doctor, 'last_name', '') or '').strip()
 
@@ -413,7 +443,7 @@ def home_view(request):
         welcome_display = request.user.username
 
     doctor_analytics = None
-    if my_doctor and request.user.userprofile.role == 'doctor':
+    if my_doctor and request.user.userprofile.role in ('doctor', 'secretary'):
         today = timezone.localdate()
 
         def normalize_date(value):
@@ -901,7 +931,7 @@ class PatientListView(ListView):
         return super().dispatch(*args, **kwargs)
 
     def get_queryset(self):
-        queryset = super().get_queryset().order_by('registry_datetime')
+        queryset = super().get_queryset().order_by('-discharge_datetime')
 
         doctor = get_current_doctor(self.request)
 
@@ -1042,7 +1072,7 @@ class ReleasedCheckListView(ListView):
         return super().dispatch(*args, **kwargs)
 
     def get_queryset(self):
-        queryset = super().get_queryset().order_by('releasedate', 'checkno')
+        queryset = super().get_queryset().order_by('-releasedate', '-checkno')
 
         
         my_doctor = get_current_doctor(self.request)
@@ -1120,7 +1150,7 @@ class UnreleasedCheckListView(ListView):
         return super().dispatch(*args, **kwargs)
 
     def get_queryset(self):
-        queryset = super().get_queryset().order_by('checkdate', 'checkno')
+        queryset = super().get_queryset().order_by('-checkdate', '-checkno')
 
         
         my_doctor = get_current_doctor(self.request)
@@ -1199,7 +1229,7 @@ class OutstandingReportListView(ListView):
         return super().dispatch(*args, **kwargs)
 
     def get_queryset(self):
-        queryset = super().get_queryset().order_by('docdate', 'docno')
+        queryset = super().get_queryset().order_by('-docdate', '-docno')
 
         
         my_doctor = get_current_doctor(self.request)

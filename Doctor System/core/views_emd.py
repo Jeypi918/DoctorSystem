@@ -12,6 +12,7 @@ from django.db import IntegrityError, connection
 from .models import EmdDoctor, Patient, PFTransaction, StatementOfAccount, UserProfile
 from .forms import SignUpForm, EmdDoctorForm, PatientForm, PFTransactionForm, StatementOfAccountForm
 from .decorators import admin_required, doctor_required, billing_required, accounting_required
+from .doctor_account_links import get_linked_doctors_for_user
 
 def staff_required(view_func):
     return user_passes_test(lambda user: user.is_staff, login_url='login')(view_func)
@@ -173,7 +174,7 @@ def get_current_doctor_emd(request):
     """
     # Role check
     try:
-        if not hasattr(request.user, 'userprofile') or request.user.userprofile.role != 'doctor':
+        if not hasattr(request.user, 'userprofile') or request.user.userprofile.role not in ('doctor', 'secretary'):
             return None
     except Exception:
         return None
@@ -182,7 +183,13 @@ def get_current_doctor_emd(request):
     if not username:
         return None
 
-    # Prefer a direct user-to-doctor link when available.
+    linked_doctors = get_linked_doctors_for_user(request.user)
+    if linked_doctors:
+        return linked_doctors[0] if len(linked_doctors) == 1 and linked_doctors[0].active else None
+    if request.user.userprofile.role == 'secretary':
+        return None
+
+    # Preserve legacy doctor account matching when no explicit link exists.
     linked_doctor = EmdDoctor.objects.filter(doctorsid=request.user.id, active=True).first()
     if linked_doctor:
         return linked_doctor

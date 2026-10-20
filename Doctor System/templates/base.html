@@ -36,7 +36,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="{% static 'styles.css' %}?v=dashboard-layout-20261001" />
+  <link rel="stylesheet" href="{% static 'styles.css' %}?v=logout-confirm-modal-20261019" />
 </head>
 <body>
 <div class="layout min-h-screen bg-gray-50">
@@ -57,7 +57,7 @@
               <!-- <li><a href="{% url 'billing' %}"><i class="fa fa-money-bill"></i> <span class="link-text">Billing</span></a></li> -->
               <li><a href="{% url 'accounting' %}"><i class="fa fa-calculator"></i> <span class="link-text">Accounting</span></a></li>
               <li><a href="{% url 'user_management' %}"><i class="fa fa-user-gear"></i> <span class="link-text">User Management</span></a></li>
-            {% elif role == 'doctor' %}
+            {% elif role == 'doctor' or role == 'secretary' %}
               <li><a href="{% url 'my_doctor' %}"><i class="fa fa-user-md"></i> <span class="link-text">My Doctor Profile</span></a></li>
             {% elif role == 'billing' %}
               <li><a href="{% url 'billing' %}"><i class="fa fa-money-bill"></i> <span class="link-text">Billing</span></a></li>
@@ -68,7 +68,7 @@
         {% endif %}
       </ul>
       {% if user.is_authenticated %}
-        <a class="logout" href="{% url 'logout' %}"><i class="fa fa-sign-out"></i> <span class="link-text">Log out</span></a>
+        <a class="logout" href="{% url 'logout' %}" data-logout-confirm><i class="fa fa-sign-out"></i> <span class="link-text">Log out</span></a>
       {% else %}
         <a class="auth" href="{% url 'login' %}">Log in</a>
      {% endif %}
@@ -98,6 +98,8 @@
       </div>
     </main>
   </div>
+
+  {% include 'partials/logout_confirm_modal.html' %}
 
   <script>
     let isMobile = window.innerWidth <= 1024;

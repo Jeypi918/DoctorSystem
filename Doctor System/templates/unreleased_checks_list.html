@@ -16,7 +16,7 @@
             <tr>
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Check No</th>
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Check Date</th>
-              {% if request.user.userprofile.role != 'doctor' %}
+              {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Doctor</th>
               <!-- <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Month Value</th> -->
               {% endif %}
@@ -26,7 +26,7 @@
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Payment Mode</th>   
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Amount</th>
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Remark Detail</th>
-              {% if request.user.userprofile.role != 'doctor' %}
+              {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
               <!-- <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Remarks</th> -->
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Admission Type</th>
               <th class="px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wider">Admission No</th>
@@ -40,7 +40,7 @@
               <tr class="hover:bg-gray-50 transition-all duration-200">
                 <td class="px-4 py-4 text-center whitespace-nowrap font-semibold text-gray-900">{{ uc.checkno|default:"—" }}</td>
                 <td class="px-4 py-4 text-center whitespace-nowrap font-semibold text-gray-900">{{ uc.checkdate|date:"m/d/Y"|default:"—" }}</td>
-                {% if request.user.userprofile.role != 'doctor' %}
+                {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
                 <td class="px-4 py-4 text-sm text-center text-gray-900 max-w-xs truncate" title="{{ uc.payeename }}">{{ uc.payeename|default:"—" |truncatechars:40 }}</td>
                 <!-- <td class="px-4 py-4 text-sm text-center text-gray-900 max-w-xs truncate" title="{{ uc.monthvalue }}">{{ uc.monthvalue|default:"—" |truncatechars:40 }}</td> -->
                 {% endif %}
@@ -64,7 +64,7 @@
                         </details>
                     {% endif %}
                 </td>
-                {% if request.user.userprofile.role != 'doctor' %}
+                {% if request.user.userprofile.role != 'doctor' and request.user.userprofile.role != 'secretary' %}
                 <!-- <td class="px-4 py-4 text-center whitespace-nowrap text-sm font-medium text-gray-900">{{ uc.remarks|default:"—" }}</td> -->
                 <td class="px-4 py-4 text-center whitespace-nowrap text-sm font-medium text-gray-900">{{ uc.admissionno|default:"—" }}</td>
                 <td class="px-4 py-4 text-center whitespace-nowrap text-sm font-medium text-gray-900">{{ uc.status|default:"—" }}</td>
