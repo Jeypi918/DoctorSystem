@@ -3,43 +3,49 @@
 {% block content %}
 <div class="page-header">
   <h1>Statement of Account</h1>
-  <span class="inline-flex items-center px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-sm font-medium">Data coverage: January 2025 - Present</span>
+  <span class="inline-flex items-center px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-sm font-medium">Summary for {{ current_year }}</span>
   <!-- <a href="{% url 'transaction_add' %}" class="btn-primary">+ Add Transaction</a> -->
 </div>
 
 <div class="cards mb-8">
   <div class="card card-doctors">
     <div class="card-title">Released Checks</div>
-    <div class="card-value">{{ released_count|default:"0"|abbrev }}</div>
-    <div class="mt-2 text-sm">₱{{ released_amount|abbrev }} Released</div>
-    <a href="{% url 'released_checks' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
+    <div class="card-value">₱{{ released_amount|abbrev }}</div>
+    <div class="mb-3 text-sm">{{ released_count|abbrev }} checks released</div>
+    <div class="text-sm mt-2">{{ current_year }} YTD</div>
+    <a href="{% url 'released_checks' %}" class="card-link">View Released Checks <i class="fas fa-arrow-right"></i></a>
   </div>
 
   <div class="card card-patients">
     <div class="card-title">Unreleased Checks</div>
-    <div class="card-value">{{ unreleased_count|default:"0"|abbrev }}</div>
-    <div class="mt-2 text-sm">₱{{ unreleased_amount|abbrev }} Pending</div>
-    <a href="{% url 'unreleased_checks' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
+    <div class="card-value">₱{{ unreleased_amount|abbrev }}</div>
+    <div class="mb-3 text-sm">{{ unreleased_count|abbrev }} for collection</div>
+    <div class="text-sm mt-2">{{ current_year }} YTD</div>
+    <a href="{% url 'unreleased_checks' %}" class="card-link">View Unreleased Checks <i class="fas fa-arrow-right"></i></a>
   </div>
 
   <div class="card card-transactions">
-    <div class="card-title">For processing</div>
-    <div class="card-value">{{ outstanding_count|default:"0"|abbrev }}</div>
-    <div class="mt-2 text-sm">Total amount: <span class="font-bold">₱{{ outstanding_amount|abbrev }}</span></div>
-    <div class="mt-1 text-sm">Total balance: <span class="font-bold">₱{{ outstanding_balance|abbrev }}</span></div>
-    <a href="{% url 'outstanding_report' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
+    <div class="card-title">For Processing</div>
+    <div class="card-value">₱{{ outstanding_amount|abbrev }}</div>
+    <div class="mt-3 text-sm font-semibold">Total amount</div>
+    <div class="text-sm">₱{{ outstanding_balance|abbrev }}<br>Remaining balance</div>
+    <div class="mb-3 text-sm">{{ outstanding_count|abbrev }} records</div>
+    <div class="text-sm mt-2">{{ current_year }} YTD</div>
+    <a href="{% url 'outstanding_report' %}" class="card-link">View Processing Details <i class="fas fa-arrow-right"></i></a>
   </div>
 
   {% if user.userprofile.role != 'doctor' and user.userprofile.role != 'secretary' %}
   <div class="card card-statements">
     <div class="card-title">Accounts Payable Vouchers</div>
     <div class="card-value">{{ apv_count|default:"0"|abbrev }}</div>
+    <div class="text-sm mt-2">{{ current_year }} YTD</div>
     <a href="{% url 'apv_vouchers' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
   </div>
 
   <div class="card card-doctors">
     <div class="card-title">Check Report</div>
     <div class="card-value">{{ check_report_count|default:"0"|abbrev }}</div>
+    <div class="text-sm mt-2">{{ current_year }} YTD</div>
     <a href="{% url 'check_report' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
   </div>
   {% endif %}

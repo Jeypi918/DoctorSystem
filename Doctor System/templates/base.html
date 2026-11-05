@@ -5,6 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Doctor System</title>
+  <link rel="icon" type="image/png" href="{% static 'bg-heart.png' %}?v=20261104-2" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -36,7 +37,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="{% static 'styles.css' %}?v=logout-confirm-modal-20261019" />
+  <link rel="stylesheet" href="{% static 'styles.css' %}?v=check-lists-compact-20261027" />
 </head>
 <body>
 <div class="layout min-h-screen bg-gray-50">
@@ -46,23 +47,23 @@
         <h2 class="brand-text">Doctor Portal</h2>
       </div>
       <ul>
-        <li><a href="{% url 'home' %}"><i class="fa fa-home"></i><span class="link-text">Dashboard</span></a></li>
+        <li><a href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} class="active" aria-current="page"{% endif %}><i class="fa fa-home"></i><span class="link-text">Dashboard</span></a></li>
         {% if user.is_authenticated %}
           {% with role=user.userprofile.role|default:'guest' %}
             {% if role == 'admin' %}
-              <li><a href="{% url 'doctors' %}"><i class="fa fa-user-md"></i> <span class="link-text">Doctors Profile</span></a></li>
-              <li><a href="{% url 'patients' %}"><i class="fa fa-users"></i> <span class="link-text">Patients Management</span></a></li>
-              <li><a href="{% url 'transactions' %}"><i class="fa fa-file"></i> <span class="link-text">Statement of Account</span></a></li>
+              <li><a href="{% url 'doctors' %}"{% if request.resolver_match.url_name == 'doctors' or request.resolver_match.url_name == 'doctor_add' or request.resolver_match.url_name == 'doctor_detail' or request.resolver_match.url_name == 'doctor_edit' or request.resolver_match.url_name == 'doctor_reset_password' or request.resolver_match.url_name == 'doctor_delete' %} class="active" aria-current="page"{% endif %}><i class="fa fa-user-md"></i> <span class="link-text">Doctors Profile</span></a></li>
+              <li><a href="{% url 'patients' %}"{% if request.resolver_match.url_name == 'patients' or request.resolver_match.url_name == 'patient_add' or request.resolver_match.url_name == 'patient_detail' or request.resolver_match.url_name == 'patient_edit' or request.resolver_match.url_name == 'patient_delete' %} class="active" aria-current="page"{% endif %}><i class="fa fa-users"></i> <span class="link-text">Patients Management</span></a></li>
+              <li><a href="{% url 'transactions' %}"{% if request.resolver_match.url_name == 'transactions' or request.resolver_match.url_name == 'transaction_add' or request.resolver_match.url_name == 'transaction_edit' or request.resolver_match.url_name == 'transaction_delete' or request.resolver_match.url_name == 'statements' or request.resolver_match.url_name == 'statement_add' or request.resolver_match.url_name == 'statement_edit' or request.resolver_match.url_name == 'statement_delete' %} class="active" aria-current="page"{% endif %}><i class="fa fa-file"></i> <span class="link-text">Statement of Account</span></a></li>
               <!-- <li><a href="{% url 'statements' %}"><i class="fa fa-folder"></i> <span class="link-text">Statement of Account</span></a></li> -->
               <!-- <li><a href="{% url 'billing' %}"><i class="fa fa-money-bill"></i> <span class="link-text">Billing</span></a></li> -->
-              <li><a href="{% url 'accounting' %}"><i class="fa fa-calculator"></i> <span class="link-text">Accounting</span></a></li>
-              <li><a href="{% url 'user_management' %}"><i class="fa fa-user-gear"></i> <span class="link-text">User Management</span></a></li>
+              <li><a href="{% url 'accounting' %}"{% if request.resolver_match.url_name == 'accounting' or request.resolver_match.url_name == 'released_checks' or request.resolver_match.url_name == 'unreleased_checks' or request.resolver_match.url_name == 'outstanding_report' or request.resolver_match.url_name == 'apv_vouchers' or request.resolver_match.url_name == 'check_report' %} class="active" aria-current="page"{% endif %}><i class="fa fa-calculator"></i> <span class="link-text">Accounting</span></a></li>
+              <li><a href="{% url 'user_management' %}"{% if request.resolver_match.url_name == 'user_management' or request.resolver_match.url_name == 'user_management_add' or request.resolver_match.url_name == 'user_management_edit' or request.resolver_match.url_name == 'user_management_password' or request.resolver_match.url_name == 'user_management_temporary_password' %} class="active" aria-current="page"{% endif %}><i class="fa fa-user-gear"></i> <span class="link-text">User Management</span></a></li>
             {% elif role == 'doctor' or role == 'secretary' %}
-              <li><a href="{% url 'my_doctor' %}"><i class="fa fa-user-md"></i> <span class="link-text">My Doctor Profile</span></a></li>
+              <li><a href="{% url 'my_doctor' %}"{% if request.resolver_match.url_name == 'my_doctor' %} class="active" aria-current="page"{% endif %}><i class="fa fa-user-md"></i> <span class="link-text">My Doctor Profile</span></a></li>
             {% elif role == 'billing' %}
-              <li><a href="{% url 'billing' %}"><i class="fa fa-money-bill"></i> <span class="link-text">Billing</span></a></li>
+              <li><a href="{% url 'billing' %}"{% if request.resolver_match.url_name == 'billing' %} class="active" aria-current="page"{% endif %}><i class="fa fa-money-bill"></i> <span class="link-text">Billing</span></a></li>
             {% elif role == 'accounting' %}
-              <li><a href="{% url 'accounting' %}"><i class="fa fa-calculator"></i> <span class="link-text">Accounting</span></a></li>
+              <li><a href="{% url 'accounting' %}"{% if request.resolver_match.url_name == 'accounting' or request.resolver_match.url_name == 'released_checks' or request.resolver_match.url_name == 'unreleased_checks' or request.resolver_match.url_name == 'outstanding_report' or request.resolver_match.url_name == 'apv_vouchers' or request.resolver_match.url_name == 'check_report' %} class="active" aria-current="page"{% endif %}><i class="fa fa-calculator"></i> <span class="link-text">Accounting</span></a></li>
             {% endif %}
           {% endwith %}
         {% endif %}
@@ -93,7 +94,7 @@
         <i class="fa fa-bars"></i>
       </button>
       
-<div class="page max-w-7xl mx-auto bg-white/30 backdrop-blur-md rounded-2xl p-8 md:p-12 border border-white/30 shadow-2xl">
+<div class="page {% block page_class %}{% endblock %} max-w-7xl mx-auto bg-white/30 backdrop-blur-md rounded-2xl p-8 md:p-12 border border-white/30 shadow-2xl">
         {% block content %}{% endblock %}</div>
       </div>
     </main>

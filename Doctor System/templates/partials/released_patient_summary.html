@@ -1,0 +1,74 @@
+{% load humanize %}
+<article class="analytics-panel next-release-panel">
+  <div class="analytics-panel-heading">
+    <div><h3>Patient Type Summary</h3><p>Released checks by patient type · {{ doctor_analytics.released_patient_year }}</p></div>
+    <span class="analytics-mark analytics-mark-gold"><i class="fas fa-users"></i></span>
+  </div>
+  <form method="get" class="analytics-year-filter">
+    <label for="released-patient-year">Year</label>
+    <select id="released-patient-year" name="released_patient_year">
+      {% for year in doctor_analytics.released_patient_years %}
+        <option value="{{ year }}" {% if year == doctor_analytics.released_patient_year %}selected{% endif %}>{{ year }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Apply</button>
+  </form>
+  <p class="analytics-filter-error" role="alert" hidden></p>
+  <div class="analytics-table-wrap" aria-live="polite" aria-busy="false">
+    <div class="analytics-table-loading" role="status" hidden>
+      <span class="analytics-loading-spinner" aria-hidden="true"></span>
+      <span>Updating summary…</span>
+    </div>
+    <table class="analytics-table">
+      <thead><tr><th>Type</th><th class="amount-cell">Count</th><th class="amount-cell">Amount</th></tr></thead>
+      <tbody>
+        {% for item in doctor_analytics.released_patient_type_summary %}
+          {% if item.type == 'IPD' %}
+          <tr>
+            <td>{{ item.type }}</td>
+            <td class="amount-cell">{{ item.count|intcomma }}</td>
+            <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
+          </tr>
+          {% endif %}
+        {% endfor %}
+
+        {% for item in doctor_analytics.released_patient_type_summary %}
+          {% if item.type == 'OPD' %}
+          <tr>
+            <td>{{ item.type }}</td>
+            <td class="amount-cell">{{ item.count|intcomma }}</td>
+            <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
+          </tr>
+          {% endif %}
+        {% endfor %}
+
+        {% for item in doctor_analytics.released_patient_type_summary %}
+          {% if item.type == 'ERD' %}
+          <tr>
+            <td>{{ item.type }}</td>
+            <td class="amount-cell">{{ item.count|intcomma }}</td>
+            <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
+          </tr>
+          {% endif %}
+        {% endfor %}
+
+        {% for item in doctor_analytics.released_patient_type_summary %}
+          {% if item.type == 'Unspecified' %}
+          <tr>
+            <td>{{ item.type }}</td>
+            <td class="amount-cell">{{ item.count|intcomma }}</td>
+            <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
+          </tr>
+          {% endif %}
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th>Total</th>
+          <td class="amount-cell">{{ doctor_analytics.released_patient_summary_total.patient_count|intcomma }}</td>
+          <td class="amount-cell">₱{{ doctor_analytics.released_patient_summary_total.amount|default:0|floatformat:2|intcomma }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</article>

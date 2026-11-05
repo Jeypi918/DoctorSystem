@@ -379,31 +379,70 @@ def home_view(request):
         patient_count = Patientlist.objects.count()
     
     if my_doctor:
-        released_count = ReleasedCheck.objects.filter(
+        released_checks = ReleasedCheck.objects.filter(
             Q(payee__icontains=my_doctor.doctors_name) | Q(vendorname__icontains=my_doctor.doctors_name)
-        ).count()
-        unreleased_count = UnreleasedCheck.objects.filter(payeename__icontains=my_doctor.doctors_name).count()
-        outstanding_count = OutstandingPayable.objects.filter(Vendor__icontains=my_doctor.doctors_name).count()
-        total_soa_amount = (
-            (ReleasedCheck.objects.filter(
-                (Q(payee__icontains=my_doctor.doctors_name) | Q(vendorname__icontains=my_doctor.doctors_name)),
-                checkdate__year=current_year,
-            ).aggregate(total=Sum('amount'))['total'] or 0)
-            + (UnreleasedCheck.objects.filter(
-                payeename__icontains=my_doctor.doctors_name,
-                checkdate__year=current_year,
-            ).aggregate(total=Sum('amount'))['total'] or 0)
-            + (OutstandingPayable.objects.filter(
-                Vendor__icontains=my_doctor.doctors_name,
-                docdate__year=current_year,
-            ).aggregate(total=Sum('amount'))['total'] or 0)
         )
+        unreleased_checks = UnreleasedCheck.objects.filter(payeename__icontains=my_doctor.doctors_name)
+        outstanding_payables = OutstandingPayable.objects.filter(Vendor__icontains=my_doctor.doctors_name)
+        released_count = released_checks.count()
+        unreleased_count = unreleased_checks.count()
+        outstanding_count = outstanding_payables.count()
+        released_checks_this_year = released_checks.filter(
+            Q(releasedate__year=current_year)
+            | Q(releasedate__isnull=True, checkdate__year=current_year)
+        )
+        released_totals_this_year = released_checks_this_year.aggregate(
+            total=Sum('amount'),
+            count=Count('pk'),
+        )
+        unreleased_totals_this_year = unreleased_checks.filter(
+            checkdate__year=current_year,
+        ).aggregate(total=Sum('amount'), count=Count('pk'))
+        outstanding_totals = outstanding_payables.filter(
+            docdate__year=current_year,
+        ).aggregate(amount=Sum('amount'), balance=Sum('balance'), count=Count('pk'))
+        released_amount = released_totals_this_year['total'] or 0
+        released_year_count = released_totals_this_year['count']
+        unreleased_amount = unreleased_totals_this_year['total'] or 0
+        unreleased_year_count = unreleased_totals_this_year['count']
+        outstanding_year_count = outstanding_totals['count']
+        total_soa_amount = (
+            released_amount
+            + unreleased_amount
+            + (outstanding_totals['amount'] or 0)
+        )
+        outstanding_amount = outstanding_totals['amount'] or 0
+        outstanding_balance = outstanding_totals['balance'] or 0
         apv_count = APV.objects.filter(payee_name__icontains=my_doctor.doctors_name).count()
         check_report_count = CheckReport.objects.filter(payto__icontains=my_doctor.doctors_name).count()
     else:
-        released_count = ReleasedCheck.objects.count()
-        unreleased_count = UnreleasedCheck.objects.count()
-        outstanding_count = OutstandingPayable.objects.count()
+        released_checks = ReleasedCheck.objects.all()
+        unreleased_checks = UnreleasedCheck.objects.all()
+        outstanding_payables = OutstandingPayable.objects.all()
+        released_count = released_checks.count()
+        unreleased_count = unreleased_checks.count()
+        outstanding_count = outstanding_payables.count()
+        released_checks_this_year = released_checks.filter(
+            Q(releasedate__year=current_year)
+            | Q(releasedate__isnull=True, checkdate__year=current_year)
+        )
+        released_totals_this_year = released_checks_this_year.aggregate(
+            total=Sum('amount'),
+            count=Count('pk'),
+        )
+        unreleased_totals_this_year = unreleased_checks.filter(
+            checkdate__year=current_year,
+        ).aggregate(total=Sum('amount'), count=Count('pk'))
+        outstanding_totals = outstanding_payables.filter(
+            docdate__year=current_year,
+        ).aggregate(amount=Sum('amount'), balance=Sum('balance'), count=Count('pk'))
+        released_amount = released_totals_this_year['total'] or 0
+        released_year_count = released_totals_this_year['count']
+        unreleased_amount = unreleased_totals_this_year['total'] or 0
+        unreleased_year_count = unreleased_totals_this_year['count']
+        outstanding_year_count = outstanding_totals['count']
+        outstanding_amount = outstanding_totals['amount'] or 0
+        outstanding_balance = outstanding_totals['balance'] or 0
         apv_count = APV.objects.count()
         check_report_count = CheckReport.objects.count()
     
@@ -463,13 +502,19 @@ def home_view(request):
             else:
                 month_cursor = date(month_cursor.year, month_cursor.month + 1, 1)
         years = list(range(coverage_start.year, today.year + 1))
-        month_start = today.replace(day=1)
-        current_year_start = date(today.year, 1, 1)
+        selected_patient_year = today.year
+        requested_patient_year = request.GET.get('released_patient_year')
         try:
-            prior_year_end = today.replace(year=today.year - 1)
-        except ValueError:
-            prior_year_end = date(today.year - 1, 2, 28)
-        prior_year_start = date(today.year - 1, 1, 1)
+            requested_patient_year = int(requested_patient_year)
+        except (TypeError, ValueError):
+            requested_patient_year = None
+        if requested_patient_year in years:
+            selected_patient_year = requested_patient_year
+        patient_year_range = (
+            date(selected_patient_year, 1, 1),
+            min(date(selected_patient_year, 12, 31), today),
+        )
+        month_start = today.replace(day=1)
 
         doctor_released_checks = ReleasedCheck.objects.filter(
             Q(payee__icontains=my_doctor.doctors_name)
@@ -481,8 +526,8 @@ def home_view(request):
         ).values('checkdate', 'releasedate', 'amount', 'hospplan')
 
         released_patient_checks = doctor_released_checks.filter(
-            Q(releasedate__range=(coverage_start, today))
-            | Q(releasedate__isnull=True, checkdate__range=(coverage_start, today))
+            Q(releasedate__range=patient_year_range)
+            | Q(releasedate__isnull=True, checkdate__range=patient_year_range)
         )
         released_patient_type_summary = [
             {
@@ -513,9 +558,6 @@ def home_view(request):
         released_by_mode = defaultdict(float)
         payment_modes = set()
         released_total = 0
-        released_ytd = 0
-        released_prior_ytd = 0
-        released_this_month = 0
         for check in collected_checks:
             collected_date = normalize_date(check['releasedate'] or check['checkdate'])
             if not collected_date:
@@ -527,50 +569,40 @@ def home_view(request):
             released_by_year[collected_date.year][payment_mode] += amount
             released_by_mode[payment_mode] += amount
             released_total += amount
-            if current_year_start <= collected_date <= today:
-                released_ytd += amount
-            if prior_year_start <= collected_date <= prior_year_end:
-                released_prior_ytd += amount
-            if month_start <= collected_date <= today:
-                released_this_month += amount
 
         patient_queryset = Patientlist.objects.filter(
             doctors_code=str(my_doctor.pk_emddoctors),
             registry_datetime__date__range=(coverage_start, today),
         )
-        coverage_patient_count = patient_queryset.count()
-        patients_ytd = patient_queryset.filter(
-            registry_datetime__date__range=(current_year_start, today)
-        ).count()
-        patients_prior_ytd = patient_queryset.filter(
-            registry_datetime__date__range=(prior_year_start, prior_year_end)
-        ).count()
         patients_this_month = patient_queryset.filter(
             registry_datetime__date__range=(month_start, today)
+        ).count()
+
+        released_checks_this_month_count = doctor_released_checks.filter(
+            Q(releasedate__year=today.year, releasedate__month=today.month)
+            | Q(
+                releasedate__isnull=True,
+                checkdate__year=today.year,
+                checkdate__month=today.month,
+            )
         ).count()
 
         doctor_unreleased_checks = UnreleasedCheck.objects.filter(
             payeename__icontains=my_doctor.doctors_name
         )
-        pending_checks = doctor_unreleased_checks.filter(
-            checkdate__range=(coverage_start, today)
-        ).values('checkdate', 'amount')
-        pending_total = 0
-        pending_this_month = 0
-        pending_check_count = 0
-        for check in pending_checks:
-            pending_date = normalize_date(check['checkdate'])
-            if pending_date:
-                amount = float(check['amount'] or 0)
-                pending_total += amount
-                pending_check_count += 1
-                if month_start <= pending_date <= today:
-                    pending_this_month += amount
+        unreleased_checks_this_month_count = doctor_unreleased_checks.filter(
+            checkdate__year=today.year,
+            checkdate__month=today.month,
+        ).count()
 
         statements_this_month = StatementOfAccount.objects.filter(
             doctor=my_doctor,
             created_at__date__range=(month_start, today),
         ).count()
+        processing_amount_this_month = outstanding_payables.filter(
+            docdate__year=today.year,
+            docdate__month=today.month,
+        ).aggregate(amount=Sum('amount'))['amount'] or 0
 
         recent_transactions = []
         recent_released = doctor_released_checks.filter(
@@ -606,21 +638,16 @@ def home_view(request):
             'coverage_start': coverage_start,
             'coverage_end': today,
             'released_total': released_total,
-            'released_change_pct': round((released_ytd - released_prior_ytd) / released_prior_ytd * 100, 1) if released_prior_ytd else None,
-            'released_change_abs_pct': abs(round((released_ytd - released_prior_ytd) / released_prior_ytd * 100, 1)) if released_prior_ytd else 0,
-            'patient_total': coverage_patient_count,
-            'patient_change_pct': round((patients_ytd - patients_prior_ytd) / patients_prior_ytd * 100, 1) if patients_prior_ytd else None,
-            'patient_change_abs_pct': abs(round((patients_ytd - patients_prior_ytd) / patients_prior_ytd * 100, 1)) if patients_prior_ytd else 0,
-            'pending_total': pending_total,
-            'pending_check_count': pending_check_count,
             'released_patient_type_summary': released_patient_type_summary,
             'released_patient_summary_total': released_patient_summary_total,
-            'average_pf_per_patient': released_total / coverage_patient_count if coverage_patient_count else 0,
+            'released_patient_years': years,
+            'released_patient_year': selected_patient_year,
             'this_month': {
                 'label': today.strftime('%B %Y'),
                 'patients': patients_this_month,
-                'released_pf': released_this_month,
-                'pending_pf': pending_this_month,
+                'released_checks': released_checks_this_month_count,
+                'unreleased_checks': unreleased_checks_this_month_count,
+                'processing_amount': processing_amount_this_month,
                 'soa_created': statements_this_month,
             },
             'monthly_labels': [month.strftime('%b %Y') for month in months],
@@ -654,15 +681,28 @@ def home_view(request):
             'recent_transactions': recent_transactions[:8],
         }
 
-    return render(request, 'home.html', {
+    context = {
         'doctor_count': doctor_count,
         'patient_count': patient_count,
+        'released_count': released_count,
+        'released_amount': released_amount,
+        'released_year_count': released_year_count,
+        'unreleased_count': unreleased_count,
+        'unreleased_amount': unreleased_amount,
+        'unreleased_year_count': unreleased_year_count,
+        'outstanding_count': outstanding_count,
+        'outstanding_year_count': outstanding_year_count,
+        'outstanding_amount': outstanding_amount,
+        'outstanding_balance': outstanding_balance,
         'transaction_count': transaction_count,
         'total_soa_amount': total_soa_amount if my_doctor else 0,
         'statement_count': statement_count,
         'welcome_display': welcome_display,
         'doctor_analytics': doctor_analytics,
-    })
+    }
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        return render(request, 'partials/released_patient_summary.html', context)
+    return render(request, 'home.html', context)
 
 # ===== DOCTOR VIEWS =====
 class DoctorListView(ListView):
@@ -953,7 +993,7 @@ class PatientListView(ListView):
                 Q(doctors_code__icontains=q) |
                 Q(citizenship__icontains=q) |
                 Q(roomno__icontains=q) |
-                Q(guarantors__icontains=q)
+                Q(guarantor__icontains=q)
             )
 
         # Date filters apply to ADMISSION DateTime (registry_datetime)
@@ -1048,17 +1088,25 @@ class TransactionListView(ListView):
             context['apv_count'] = APV.objects.count()
             context['check_report_count'] = CheckReport.objects.count()
 
-        context['released_count'] = released_checks.count()
-        context['released_amount'] = released_checks.aggregate(total=Sum('amount'))['total'] or 0
-        context['unreleased_count'] = unreleased_checks.count()
-        context['unreleased_amount'] = unreleased_checks.aggregate(total=Sum('amount'))['total'] or 0
-        context['outstanding_count'] = outstanding_reports.count()
-        outstanding_totals = outstanding_reports.aggregate(
-            amount=Sum('amount'),
-            balance=Sum('balance'),
-        )
-        context['outstanding_amount'] = outstanding_totals['amount'] or 0
-        context['outstanding_balance'] = outstanding_totals['balance'] or 0
+        current_year = timezone.localdate().year
+        released_this_year = released_checks.filter(
+            Q(releasedate__year=current_year)
+            | Q(releasedate__isnull=True, checkdate__year=current_year)
+        ).aggregate(total=Sum('amount'), count=Count('pk'))
+        unreleased_this_year = unreleased_checks.filter(
+            checkdate__year=current_year,
+        ).aggregate(total=Sum('amount'), count=Count('pk'))
+        outstanding_this_year = outstanding_reports.filter(
+            docdate__year=current_year,
+        ).aggregate(amount=Sum('amount'), balance=Sum('balance'), count=Count('pk'))
+        context['current_year'] = current_year
+        context['released_count'] = released_this_year['count']
+        context['released_amount'] = released_this_year['total'] or 0
+        context['unreleased_count'] = unreleased_this_year['count']
+        context['unreleased_amount'] = unreleased_this_year['total'] or 0
+        context['outstanding_count'] = outstanding_this_year['count']
+        context['outstanding_amount'] = outstanding_this_year['amount'] or 0
+        context['outstanding_balance'] = outstanding_this_year['balance'] or 0
         return context
 
 class ReleasedCheckListView(ListView):
@@ -1088,6 +1136,7 @@ class ReleasedCheckListView(ListView):
         date_to = self.request.GET.get('date_to')
         patient_type = self.request.GET.get('patient_type', '').strip()
         payment_mode = self.request.GET.get('payment_mode', '').strip()
+        guarantor = self.request.GET.get('guarantor', '').strip()
 
         if q:
             queryset = queryset.filter(
@@ -1099,6 +1148,7 @@ class ReleasedCheckListView(ListView):
                 Q(admissiontype__icontains=q) |
                 Q(admissionno__icontains=q) |
                 Q(hospplan__icontains=q) |
+                Q(guarantor__icontains=q) |
                 Q(status__icontains=q) |
                 Q(patientname__icontains=q) |
                 Q(patientnameinitials__icontains=q) |
@@ -1113,6 +1163,11 @@ class ReleasedCheckListView(ListView):
             queryset = queryset.filter(admissiontype__iexact=patient_type)
         if payment_mode:
             queryset = queryset.filter(hospplan__iexact=payment_mode)
+        if guarantor:
+            queryset = queryset.filter(
+                (Q(hospplan__icontains='insurance') | Q(hospplan__icontains='hmo')),
+                guarantor__iexact=guarantor,
+            )
 
         return queryset
 
@@ -1122,6 +1177,12 @@ class ReleasedCheckListView(ListView):
         query_params.pop('page', None)
         context['query_params'] = query_params.urlencode()
         context['show_check_filters'] = True
+        released_check_totals = self.object_list.aggregate(
+            record_count=Count('pk'),
+            total_amount=Sum('amount'),
+        )
+        context['released_check_count'] = released_check_totals['record_count']
+        context['total_released_amount'] = released_check_totals['total_amount'] or 0
         context['patient_type_choices'] = (
             ReleasedCheck.objects.exclude(admissiontype__isnull=True)
             .exclude(admissiontype='')
@@ -1134,6 +1195,16 @@ class ReleasedCheckListView(ListView):
             .exclude(hospplan='')
             .order_by('hospplan')
             .values_list('hospplan', flat=True)
+            .distinct()
+        )
+        context['guarantor_choices'] = (
+            ReleasedCheck.objects.filter(
+                Q(hospplan__icontains='insurance') | Q(hospplan__icontains='hmo')
+            )
+            .exclude(guarantor__isnull=True)
+            .exclude(guarantor='')
+            .order_by('guarantor')
+            .values_list('guarantor', flat=True)
             .distinct()
         )
         return context
@@ -1162,6 +1233,7 @@ class UnreleasedCheckListView(ListView):
         date_to = self.request.GET.get('date_to')
         patient_type = self.request.GET.get('patient_type', '').strip()
         payment_mode = self.request.GET.get('payment_mode', '').strip()
+        guarantor = self.request.GET.get('guarantor', '').strip()
 
         if q:
             queryset = queryset.filter(
@@ -1172,6 +1244,7 @@ class UnreleasedCheckListView(ListView):
                 Q(admissiontype__icontains=q) |
                 Q(admissionno__icontains=q) |
                 Q(status__icontains=q) |
+                Q(guarantor__icontains=q) |
                 Q(patientname__icontains=q) |
                 Q(patientnameinitials__icontains=q) |
                 Q(remarkcategory__icontains=q) |
@@ -1186,6 +1259,11 @@ class UnreleasedCheckListView(ListView):
             queryset = queryset.filter(admissiontype__iexact=patient_type)
         if payment_mode:
             queryset = queryset.filter(hospplan__iexact=payment_mode)
+        if guarantor:
+            queryset = queryset.filter(
+                (Q(hospplan__icontains='insurance') | Q(hospplan__icontains='hmo')),
+                guarantor__iexact=guarantor,
+            )
         discharge_from = self.request.GET.get('discharge_from')
         discharge_to = self.request.GET.get('discharge_to')
         if discharge_from:
@@ -1197,6 +1275,12 @@ class UnreleasedCheckListView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        unreleased_check_totals = self.object_list.aggregate(
+            record_count=Count('pk'),
+            total_amount=Sum('amount'),
+        )
+        context['unreleased_check_count'] = unreleased_check_totals['record_count']
+        context['total_unreleased_amount'] = unreleased_check_totals['total_amount'] or 0
         query_params = self.request.GET.copy()
         query_params.pop('page', None)
         context['query_params'] = query_params.urlencode()
@@ -1213,6 +1297,16 @@ class UnreleasedCheckListView(ListView):
             .exclude(hospplan='')
             .order_by('hospplan')
             .values_list('hospplan', flat=True)
+            .distinct()
+        )
+        context['guarantor_choices'] = (
+            UnreleasedCheck.objects.filter(
+                Q(hospplan__icontains='insurance') | Q(hospplan__icontains='hmo')
+            )
+            .exclude(guarantor__isnull=True)
+            .exclude(guarantor='')
+            .order_by('guarantor')
+            .values_list('guarantor', flat=True)
             .distinct()
         )
         return context
@@ -1241,6 +1335,7 @@ class OutstandingReportListView(ListView):
         date_to = self.request.GET.get('date_to')
         patient_type = self.request.GET.get('patient_type', '').strip()
         payment_mode = self.request.GET.get('payment_mode', '').strip()
+        guarantor = self.request.GET.get('guarantor', '').strip()
 
         if q:
             queryset = queryset.filter(
@@ -1253,6 +1348,7 @@ class OutstandingReportListView(ListView):
                 Q(admissiontype__icontains=q) |
                 Q(admissionno__icontains=q) |
                 Q(hospplan__icontains=q) |
+                Q(guarantor__icontains=q) |
                 Q(status__icontains=q) |
                 Q(patientname__icontains=q) |
                 Q(patientnameinitials__icontains=q) |
@@ -1267,6 +1363,11 @@ class OutstandingReportListView(ListView):
             queryset = queryset.filter(admissiontype__iexact=patient_type)
         if payment_mode:
             queryset = queryset.filter(hospplan__iexact=payment_mode)
+        if guarantor:
+            queryset = queryset.filter(
+                (Q(hospplan__icontains='insurance') | Q(hospplan__icontains='hmo')),
+                guarantor__iexact=guarantor,
+            )
         discharge_from = self.request.GET.get('discharge_from')
         discharge_to = self.request.GET.get('discharge_to')
         if discharge_from:
@@ -1278,6 +1379,12 @@ class OutstandingReportListView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        processing_totals = self.object_list.aggregate(
+            record_count=Count('pk'),
+            total_amount=Sum('amount'),
+        )
+        context['processing_count'] = processing_totals['record_count']
+        context['total_processing_amount'] = processing_totals['total_amount'] or 0
         query_params = self.request.GET.copy()
         query_params.pop('page', None)
         context['query_params'] = query_params.urlencode()
@@ -1294,6 +1401,16 @@ class OutstandingReportListView(ListView):
             .exclude(hospplan='')
             .order_by('hospplan')
             .values_list('hospplan', flat=True)
+            .distinct()
+        )
+        context['guarantor_choices'] = (
+            OutstandingPayable.objects.filter(
+                Q(hospplan__icontains='insurance') | Q(hospplan__icontains='hmo')
+            )
+            .exclude(guarantor__isnull=True)
+            .exclude(guarantor='')
+            .order_by('guarantor')
+            .values_list('guarantor', flat=True)
             .distinct()
         )
         return context
@@ -1490,4 +1607,3 @@ def accounting_view(request):
         'patient_count': patient_count,
         'check_report_count': check_report_count,
     })
-

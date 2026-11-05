@@ -2,8 +2,9 @@
   {% load abbreviate_tags %}
   {% load humanize %}
   {% block content %}
+  {% now "Y" as current_year %}
   <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-6 border-b-2 border-gray-200">
-    <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-2 md:mb-0">Welcome, {{ welcome_display }}</h1>
+    <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-2 md:mb-0">Welcome, ******</h1>
   </div>
 
 
@@ -20,17 +21,36 @@
 
   {% if request.user.userprofile.role == 'doctor' or request.user.userprofile.role == 'secretary' %}
     <div class="card card-patients">
-      <div class="card-title">Discharged Patients (this year)</div>
+      <div class="card-title">Discharged Patients</div>
       <div class="card-value">{{ patient_count|abbrev }}</div>
-      <a href="{% url 'patients' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
+      <div class="text-sm mt-2">{{ current_year }} YTD</div>
+      <a href="{% url 'patients' %}" class="card-link">View Records <i class="fas fa-arrow-right"></i></a>
+    </div>
+
+    <div class="card card-doctors">
+      <div class="card-title">Released Checks</div>      
+      <div class="card-value">₱{{ released_amount|abbrev }}</div>
+      <div class="text-sm mb-3">{{ released_year_count|abbrev }} checks released</div>
+      <div class="text-sm mt-2">{{ current_year }} YTD</div>
+      <a href="{% url 'released_checks' %}" class="card-link">View Released Checks <i class="fas fa-arrow-right"></i></a>
     </div>
 
     <div class="card card-transactions">
-      <div class="card-title">Statement of Account</div>
-      <div class="card-value text-5xl">₱{{total_soa_amount|abbrev}}</div>
-      <div class="text-sm mt-2">Total Earning This Year</div>
-      <div class="text-xs opacity-80 mt-1">{{ transaction_count|intcomma }} SOA Records</div>
-      <a href="{% url 'transactions' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
+      <div class="card-title">Unreleased Checks</div>
+      <div class="card-value">₱{{ unreleased_amount|abbrev }}</div>
+      <div class="text-sm mb-3">{{ unreleased_year_count|abbrev }} for collection</div>
+      <div class="text-sm mt-2">{{ current_year }} YTD</div>
+      <a href="{% url 'unreleased_checks' %}" class="card-link">View Unreleased Checks <i class="fas fa-arrow-right"></i></a>
+    </div>
+
+    <div class="card card-statements">
+      <div class="card-title">For Processing</div>
+      <div class="card-value">₱{{ outstanding_amount|abbrev }}</div>
+      <div class="text-sm font-semibold mt-3">Total amount</div>
+      <div class="text-sm">₱{{ outstanding_balance|abbrev }}<br>Remaining balance</div>
+      <div class="text-sm mb-3">{{ outstanding_year_count|abbrev }} records</div>
+      <div class="text-sm mt-2">{{ current_year }} YTD</div>
+      <a href="{% url 'outstanding_report' %}" class="card-link">View Processing Details <i class="fas fa-arrow-right"></i></a>
     </div>
   {% else %}
     <div class="card card-patients">
@@ -49,120 +69,29 @@
 </div>
 
 {% if doctor_analytics %}
-<section class="doctor-analytics" aria-labelledby="analytics-heading">
-  <div class="analytics-heading">
+<!-- <section class="doctor-analytics" aria-labelledby="analytics-heading"> -->
+  <!-- <div class="analytics-heading">
     <div>
       <p class="analytics-eyebrow">Your practice</p>
       <h2 id="analytics-heading">Performance overview</h2>
     </div>
     <span class="analytics-period">Data coverage: {{ doctor_analytics.coverage_start|date:"M Y" }} to {{ doctor_analytics.coverage_end|date:"M Y" }}</span>
-  </div>
-
-  <div class="analytics-summary-grid">
-    <article class="analytics-summary">
-      <span>Total Released PF</span>
-      <strong>₱{{ doctor_analytics.released_total|abbrev }}</strong>
-      {% if doctor_analytics.released_change_pct is not None %}
-        {% if doctor_analytics.released_change_pct > 0 %}<small class="metric-up">↑ {{ doctor_analytics.released_change_abs_pct }}% vs last year</small>
-        {% elif doctor_analytics.released_change_pct < 0 %}<small class="metric-down">↓ {{ doctor_analytics.released_change_abs_pct }}% vs last year</small>
-        {% else %}<small class="metric-flat">No change vs last year</small>{% endif %}
-      {% else %}<small class="metric-flat">No prior-year baseline</small>{% endif %}
-    </article>
-    <article class="analytics-summary">
-      <span>Total Patients</span>
-      <strong>{{ doctor_analytics.patient_total|abbrev }}</strong>
-      {% if doctor_analytics.patient_change_pct is not None %}
-        {% if doctor_analytics.patient_change_pct > 0 %}<small class="metric-up">↑ {{ doctor_analytics.patient_change_abs_pct }}% vs last year</small>
-        {% elif doctor_analytics.patient_change_pct < 0 %}<small class="metric-down">↓ {{ doctor_analytics.patient_change_abs_pct }}% vs last year</small>
-        {% else %}<small class="metric-flat">No change vs last year</small>{% endif %}
-      {% else %}<small class="metric-flat">No prior-year baseline</small>{% endif %}
-    </article>
-    <article class="analytics-summary">
-      <span>Pending Checks</span>
-      <strong>₱{{ doctor_analytics.pending_total|abbrev }}</strong>
-      <small class="metric-flat">{{ doctor_analytics.pending_check_count|abbrev }} checks waiting · 2025 to date</small>
-    </article>
-    <article class="analytics-summary">
-      <span>Average PF / Patient</span>
-      <strong>₱{{ doctor_analytics.average_pf_per_patient|abbrev }}</strong>
-      <small class="metric-flat">Released PF per registered patient</small>
-    </article>
-  </div>
+  </div> -->
 
   <section class="this-month" aria-labelledby="this-month-heading">
+    <div class="this-month-period"><h2 id="this-month-heading">Current Activity</h2><strong>{{ doctor_analytics.this_month.label }}</strong></div>
     <div class="this-month-metrics">
-      <div class="this-month-period"><h2 id="this-month-heading">Current Activity</h2><strong>{{ doctor_analytics.this_month.label }}</strong></div>
-      <div><span>Released PF</span><strong>₱{{ doctor_analytics.this_month.released_pf|floatformat:0|intcomma }}</strong></div>
       <div><span>Patients</span><strong>{{ doctor_analytics.this_month.patients|intcomma }}</strong></div>
-      <div><span>Pending PF</span><strong>₱{{ doctor_analytics.this_month.pending_pf|floatformat:0|intcomma }}</strong></div>
-      <!-- <div><span>SOA Created</span><strong>{{ doctor_analytics.this_month.soa_created|intcomma }}</strong></div> -->
+      <div><span>Released checks</span><strong>{{ doctor_analytics.this_month.released_checks|intcomma }}</strong></div>
+      <div><span>Unreleased checks</span><strong>{{ doctor_analytics.this_month.unreleased_checks|intcomma }}</strong></div>
+      <div><span>For Processing</span><strong>₱{{ doctor_analytics.this_month.processing_amount|floatformat:0|intcomma }}</strong></div>
     </div>
   </section>
 
   <div class="analytics-grid">
 
     
-    <article class="analytics-panel next-release-panel">
-      <div class="analytics-panel-heading">
-        <div><h3>Patient Type Summary</h3><p>Released checks by patient type</p></div>
-        <span class="analytics-mark analytics-mark-gold"><i class="fas fa-users"></i></span>
-      </div>
-      <div class="analytics-table-wrap">
-        <table class="analytics-table">
-          <thead><tr><th>Type</th><th class="amount-cell">Count</th><th class="amount-cell">Amount</th></tr></thead>
-          <tbody>
-
-            {% for item in doctor_analytics.released_patient_type_summary %}
-              {% if item.type == 'IPD' %}
-              <tr>
-                <td>{{ item.type }}</td>
-                <td class="amount-cell">{{ item.count|intcomma }}</td>
-                <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
-              </tr>
-              {% endif %}
-            {% endfor %}
-
-            {% for item in doctor_analytics.released_patient_type_summary %}
-              {% if item.type == 'OPD' %}
-              <tr>
-                <td>{{ item.type }}</td>
-                <td class="amount-cell">{{ item.count|intcomma }}</td>
-                <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
-              </tr>
-              {% endif %}
-            {% endfor %}
-
-            {% for item in doctor_analytics.released_patient_type_summary %}
-              {% if item.type == 'ERD' %}
-              <tr>
-                <td>{{ item.type }}</td>
-                <td class="amount-cell">{{ item.count|intcomma }}</td>
-                <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
-              </tr>
-              {% endif %}
-            {% endfor %}
-
-            {% for item in doctor_analytics.released_patient_type_summary %}
-              {% if item.type == 'Unspecified' %}
-              <tr>
-                <td>{{ item.type }}</td>
-                <td class="amount-cell">{{ item.count|intcomma }}</td>
-                <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
-              </tr>
-              {% endif %}
-            {% endfor %}
-
-          </tbody>
-          <tfoot>
-            <tr>
-              <th>Total</th>
-              <td class="amount-cell">{{ doctor_analytics.released_patient_summary_total.patient_count|intcomma }}</td>
-              <td class="amount-cell">₱{{ doctor_analytics.released_patient_summary_total.amount|default:0|floatformat:2|intcomma }}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </article>
+    {% include 'partials/released_patient_summary.html' %}
 
     <article class="analytics-panel">
       <div class="analytics-panel-heading">
@@ -291,6 +220,52 @@
       }
     });
   }
+
+  document.addEventListener('submit', async (event) => {
+    const form = event.target.closest('.analytics-year-filter');
+    if (!form) return;
+
+    event.preventDefault();
+    const panel = form.closest('.next-release-panel');
+    const button = form.querySelector('button[type="submit"]');
+    const errorMessage = panel.querySelector('.analytics-filter-error');
+    const tableWrap = panel.querySelector('.analytics-table-wrap');
+    const loadingIndicator = tableWrap.querySelector('.analytics-table-loading');
+    const requestUrl = new URL(form.action || window.location.href, window.location.href);
+    requestUrl.search = new URLSearchParams(new FormData(form)).toString();
+    button.disabled = true;
+    errorMessage.hidden = true;
+    tableWrap.classList.add('is-loading');
+    tableWrap.setAttribute('aria-busy', 'true');
+    loadingIndicator.hidden = false;
+
+    try {
+      const response = await fetch(requestUrl, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!response.ok) {
+        throw new Error(`Year filter request failed (${response.status}).`);
+      }
+
+      const responseDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const updatedPanel = responseDocument.querySelector('.next-release-panel');
+      if (!updatedPanel) {
+        throw new Error('The updated patient summary was not returned.');
+      }
+
+      panel.replaceWith(updatedPanel);
+      window.history.replaceState({}, '', requestUrl);
+    } catch (error) {
+      errorMessage.textContent = 'Unable to update the patient summary. Please try again.';
+      errorMessage.hidden = false;
+      console.error(error);
+    } finally {
+      tableWrap.classList.remove('is-loading');
+      tableWrap.setAttribute('aria-busy', 'false');
+      loadingIndicator.hidden = true;
+      if (form.isConnected) button.disabled = false;
+    }
+  });
 
 </script>
 {% endif %}

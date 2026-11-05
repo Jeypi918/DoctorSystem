@@ -157,10 +157,16 @@ body {
   white-space: nowrap;
 }
 
-.sidebar a:hover, .sidebar a.active {
+.sidebar a:hover {
   color: #ffffff;
   background: rgba(255, 255, 255, 0.1);
-  border-left: 4px solid var(--accent-red); /* Adds that hospital brand touch */
+}
+
+.sidebar a.active {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 4px 0 var(--accent-red);
+  font-weight: 700;
 }
 
 .sidebar a i {
@@ -437,17 +443,21 @@ body {
 /* ===== 4. REFINED DASHBOARD CARDS ===== */
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.5rem;
+}
+
+.doctor-summary-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .card {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   min-height: 220px;
   border-radius: 16px;
-  padding: 2rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
   color: white;
   transition: all 0.3s ease;
   position: relative;
@@ -479,7 +489,7 @@ body {
 /* CTA placement */
 .card-link {
   align-self: flex-start;
-  margin-top: auto;
+  margin-top: 0.75rem;
 }
 
 /* Card number consistency */
@@ -500,17 +510,18 @@ body {
 
 /* Card Typography Refinement */
 .card-title {
-  font-size: 0.85rem;
+  font-size: clamp(0.7rem, 0.85vw, 0.85rem);
   opacity: 0.9;
   text-transform: uppercase;
-  letter-spacing: 1.2px;
+  letter-spacing: 0.06em;
   font-weight: 700;
 }
 
 .card-value {
-  font-size: 3.5rem;
+  font-size: clamp(1.5rem, 2.5vw, 2.5rem);
   font-weight: 800;
   margin: 0.5rem 0;
+  white-space: nowrap;
 }
 
 .card-link {
@@ -694,6 +705,69 @@ body {
   font-size: 0.76rem;
 }
 
+.analytics-year-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #e2e9e6;
+  border-radius: 7px;
+  background: #f8faf9;
+  color: #59696c;
+  font-size: 0.8rem;
+}
+
+.analytics-year-filter label {
+  font-weight: 700;
+}
+
+.analytics-year-filter select,
+.analytics-year-filter button {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #cbd8d4;
+  border-radius: 6px;
+  background: #fff;
+  color: #26383d;
+  font: inherit;
+}
+
+.analytics-year-filter select {
+  min-width: 6rem;
+  cursor: pointer;
+}
+
+.analytics-year-filter select:focus-visible,
+.analytics-year-filter button:focus-visible {
+  outline: 3px solid rgba(15, 133, 126, 0.25);
+  outline-offset: 2px;
+}
+
+.analytics-year-filter button {
+  border-color: #0f857e;
+  background: #0f857e;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 700;
+  transition: background-color 0.15s ease;
+}
+
+.analytics-year-filter button:hover:not(:disabled) {
+  background: #0b706a;
+}
+
+.analytics-year-filter button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.analytics-filter-error {
+  margin: 0 0 0.75rem;
+  color: #a33b2d;
+  font-size: 0.8rem;
+}
+
 .analytics-mark {
   display: grid;
   flex: 0 0 36px;
@@ -801,7 +875,46 @@ body {
 
 .analytics-view-all:hover { color: #095b57; }
 
-.analytics-table-wrap { overflow-x: auto; }
+.analytics-table-wrap {
+  position: relative;
+  overflow-x: auto;
+}
+
+.analytics-table-wrap.is-loading .analytics-table {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.analytics-table-loading {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  background: rgba(255, 255, 255, 0.72);
+  color: #0f746f;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.analytics-table-loading[hidden] {
+  display: none;
+}
+
+.analytics-loading-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid #c9e2dd;
+  border-top-color: #0f857e;
+  border-radius: 50%;
+  animation: analytics-spin 0.7s linear infinite;
+}
+
+@keyframes analytics-spin {
+  to { transform: rotate(360deg); }
+}
 
 .analytics-table {
   width: 100%;
@@ -1244,6 +1357,117 @@ body {
 }
 
 /* ===== 9. RESPONSIVE MEDIA QUERIES ===== */
+.check-filter-fields {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.15fr) minmax(125px, 0.95fr) minmax(125px, 0.95fr) minmax(110px, 0.8fr) minmax(130px, 1fr) minmax(105px, 0.8fr) auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.check-filter-fields > div {
+  min-width: 0;
+}
+
+.check-filter-search input,
+.check-filter-input,
+.check-filter-select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 3rem;
+  min-width: 0;
+}
+
+.check-filter-input {
+  padding: 0.75rem;
+  line-height: 1.5rem;
+}
+
+.check-filter-select {
+  overflow: hidden;
+  padding: 0.75rem 0.5rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.check-filter-submit button {
+  white-space: nowrap;
+}
+
+.page.page--check-list {
+  max-width: none !important;
+  width: 100% !important;
+  padding: 0.75rem !important;
+}
+
+.check-list-layout {
+  padding: 0.25rem 0.25rem 0.75rem;
+}
+
+.check-list-layout > div:first-child {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom-width: 1px;
+}
+
+.check-list-layout > div:first-child h1 {
+  margin-bottom: 0;
+  font-size: clamp(1.5rem, 2vw, 2rem);
+}
+
+.check-list-layout .search-filter-bar {
+  margin-bottom: 0.75rem !important;
+  padding: 0.75rem !important;
+  border-radius: 0.75rem;
+}
+
+.check-list-layout .search-filter-bar label {
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+}
+
+.check-list-layout .check-filter-search input,
+.check-list-layout .check-filter-input,
+.check-list-layout .check-filter-select {
+  height: 2.35rem;
+}
+
+.check-list-layout .search-filter-bar button {
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+  font-size: 0.875rem;
+}
+
+.check-list-table th,
+.check-list-table td {
+  padding: 0.4rem 0.55rem !important;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.check-list-layout .mt-8 {
+  margin-top: 0.75rem !important;
+}
+
+@media (max-width: 1230px) {
+  .check-filter-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .check-filter-search {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .check-filter-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .check-filter-search {
+    grid-column: span 2;
+  }
+}
+
 @media (min-width: 1440px) {
   .content {
     padding: 1.5rem 5rem 1.5rem 2.5rem !important; /* Fixed left gap */
@@ -1347,6 +1571,10 @@ body {
     padding: 1.5rem;
     border-radius: 12px;
   }
+
+  .page.page--check-list {
+    padding: 0.5rem !important;
+  }
   
   .sidebar {
     --sidebar-mobile-width: 85vw;
@@ -1354,3 +1582,14 @@ body {
   }
 }
 
+/* Keep check-list filter dropdown text readable at compact sizing. */
+.check-list-layout select.check-filter-select {
+  height: 2.35rem !important;
+  min-height: 2.35rem !important;
+  padding: 0 1.75rem 0 0.65rem !important;
+  line-height: 2.35rem !important;
+  font-size: 0.75rem !important;
+  color: #111827 !important;
+  background-color: #ffffff !important;
+  box-sizing: border-box !important;
+}

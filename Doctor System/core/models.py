@@ -269,6 +269,7 @@ class ReleasedCheck(models.Model):
     admissiontype = models.CharField(max_length=50, blank=True, null=True, db_column='AdmissionType')
     admissionno = models.CharField(max_length=50, blank=True, null=True, db_column='AdmissionNo')
     hospplan = models.CharField(max_length=255, blank=True, null=True, db_column='HospPlan')
+    guarantor = models.CharField(max_length=255, blank=True, null=True, db_column='Guarantor')
     status = models.CharField(max_length=50, blank=True, null=True, db_column='Status')
     patientname = models.CharField(max_length=255, blank=True, null=True, db_column='PatientName')
     patientnameinitials = models.CharField(max_length=50, blank=True, null=True, db_column='PatientName_Initials')
@@ -296,6 +297,7 @@ class UnreleasedCheck(models.Model):
     admissiontype = models.CharField(max_length=50, blank=True, null=True, db_column='AdmissionType')
     admissionno = models.CharField(max_length=50, blank=True, null=True, db_column='AdmissionNo')
     hospplan = models.CharField(max_length=255, blank=True, null=True, db_column='HospPlan')
+    guarantor = models.CharField(max_length=255, blank=True, null=True, db_column='Guarantor')
     status = models.CharField(max_length=50, blank=True, null=True, db_column='Status')
     patientname = models.CharField(max_length=255, blank=True, null=True, db_column='PatientName')
     patientnameinitials = models.CharField(max_length=50, blank=True, null=True, db_column='PatientName_Initials')
@@ -319,6 +321,7 @@ class OutstandingPayable(models.Model):
     doctype = models.CharField('Doc Type', max_length=50)
     Vendor = models.CharField('Vendor', max_length=255)
     hospplan = models.CharField('Hosp Plan', max_length=255, blank=True, db_column='HospPlan')
+    guarantor = models.CharField(max_length=255, blank=True, null=True, db_column='Guarantor')
     amount = models.DecimalField('Amount', max_digits=12, decimal_places=2)
     paymentsadjustments = models.DecimalField('Payments Adjustment', max_digits=12, decimal_places=2, default=0)
     balance = models.DecimalField('Balance', max_digits=12, decimal_places=2)
@@ -400,4 +403,3 @@ class CheckReport(models.Model):
 
     def __str__(self):
         return f"{self.voucherno} - {self.payto} - ₱{self.netamount}"
-

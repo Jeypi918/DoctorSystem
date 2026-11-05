@@ -4,6 +4,7 @@
 {% block content %}
 {% load static %}
 {% load humanize %}
+{% now "Y" as current_year %}
 <script src="{% static 'js/doctor_profile.js' %}"></script>
 <div class="page-header flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-8 pb-6 border-b-2 border-gray-200">
   <div>
@@ -31,39 +32,40 @@
       <!-- Info -->
       <div class="flex-1 space-y-3">
 
+        <!-- --hashing doctors info for privacy, but the structure is intact.  Start -->
         <!-- Name -->
         <h2 class="text-3xl lg:text-4xl font-black text-white leading-tight">
-          Dr. {{ doctor.full_name }}
+          ******
         </h2>
 
         <!-- Badges row -->
         <div class="flex flex-wrap items-center gap-3 text-sm font-semibold">
           <span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 flex items-center gap-1">
-            <i class="fa fa-stethoscope"></i> {{ doctor.specialization }}
+            <i class="fa fa-stethoscope"></i> ******
           </span>
 
           <span class="px-3 py-1 rounded-xl bg-white/20 text-white">
-            MD ID: {{ doctor.pk_emddoctors }}
+            MD ID: ******
           </span>
 
           <span class="px-3 py-1 rounded-xl bg-green-500/20 text-green-100">
-            {{ doctor.is_active_consultant|yesno:"Active,Inactive" }}
+            ******
           </span>
         </div>
 
         <!-- PRC + PHIC (compact row) -->
         <div class="text-sm text-white/90 flex flex-col md:flex-row md:gap-6">
           <div>
-            <strong>PRC:</strong> {{ doctor.prcno }}
+            <strong>PRC:</strong> ******
             <span class="opacity-80">
-              · Exp Date {{ doctor.prcexpdate|date:"M d, Y"|default:"—" }}
+              · Exp Date ******
             </span>
           </div>
 
           <div>
-            <strong>PHIC:</strong> {{ doctor.phicno|default:"—" }}
+            <strong>PHIC:</strong> ******
             <span class="opacity-80">
-              · Exp Date {{ doctor.phicexpdate|date:"M d, Y"|default:"—" }}
+              · Exp Date ******
             </span>
           </div>
         </div>
@@ -80,28 +82,28 @@
             <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-white/90">
               <div class="flex items-center gap-2 p-3 rounded-xl hover:bg-white/10">
                 <i class="fa fa-building text-orange-400 text-lg"></i>
-                <span class="font-semibold">TIN:</span> {{ doctor.tin|default:"N/A" }}
+                <span class="font-semibold">TIN:</span> ******
               </div>
 
               <div class="flex items-center gap-2 p-3 rounded-xl hover:bg-white/10">
                 <i class="fa fa-envelope text-blue-400 text-lg"></i>
-                <span class="font-semibold">Email:</span> {{ doctor.email|default:"N/A" }}
+                <span class="font-semibold">Email:</span> ******
               </div>
               <div class="flex items-center gap-2 p-3 rounded-xl hover:bg-white/10">
                 <i class="fa fa-phone text-green-400 text-lg"></i>
-                <span class="font-semibold">Mobile:</span> {{ doctor.smsplusmobileno|default:"N/A" }}
+                <span class="font-semibold">Mobile:</span> ******
               </div>
               <div class="flex items-center gap-2 p-3 rounded-xl hover:bg-white/10">
                 <i class="fa fa-percentage text-yellow-400 text-lg"></i>
-                <span class="font-semibold">EWT:</span> {{ doctor.ewtrate_pct }}
+                <span class="font-semibold">EWT:</span> ******
               </div>
               <div class="flex items-center gap-2 p-3 rounded-xl hover:bg-white/10">
                 <i class="fa fa-university text-indigo-400 text-lg"></i>
-                <span class="font-semibold">Bank Name:</span> {{ doctor.bankacctname|default:"N/A"  }} 
+                <span class="font-semibold">Bank Name:</span> ******
               </div>
               <div class="flex items-center gap-2 p-3 rounded-xl hover:bg-white/10">
                 <i class="fa fa-university text-indigo-400 text-lg"></i>
-                <span class="font-semibold">Bank Account No:</span> {{ doctor.bankacctno|default:"N/A" }}
+                <span class="font-semibold">Bank Account No:</span> ******
               </div>
               <!-- <div class="flex items-center gap-2 p-3 rounded-xl hover:bg-white/10">
                 <i class="fa fa-certificate text-purple-400 text-lg"></i>
@@ -109,22 +111,25 @@
               </div> -->
               <div class="flex items-center gap-2 p-3 rounded-xl hover:bg-white/10 md:col-span-2">
                 <i class="fa fa-layer-group text-teal-400 text-lg"></i>
-                <span class="font-semibold">Category:</span> {{ doctor.category|default:"N/A" }}
+                <span class="font-semibold">Category:</span> ******
               </div>
             </div>
-          </div>
+          </div>    
+          <!-- --hashing doctors info for privacy, but the structure is intact.  end -->
+
         </div>
 
       </div>
     </div>
   </div>
 
-  <div class="cards mb-8">
+  <div class="cards doctor-summary-cards mb-8">
 
     <div class="card card-patients">
-      <div class="card-title">Discharged Patients (This year)</div>
+      <div class="card-title">Discharged Patients</div>
       <div class="card-value">{{ patient_count|abbrev }}</div>
-      <a href="{% url 'patients' %}" class="card-link">View All <i class="fas fa-arrow-right"></i></a>
+      <div class="text-sm mt-2">{{ current_year }} YTD</div>
+      <a href="{% url 'patients' %}" class="card-link">View Records <i class="fas fa-arrow-right"></i></a>
     </div>
 
     <div class="card card-transactions">

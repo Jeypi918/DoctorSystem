@@ -59,10 +59,15 @@
 <script>
   const doctorSearch = document.getElementById('doctor-record-search');
   const doctorOptions = document.querySelectorAll('[data-doctor-option]');
+  doctorSearch?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+    }
+  });
   doctorSearch?.addEventListener('input', () => {
     const query = doctorSearch.value.trim().toLowerCase();
     doctorOptions.forEach((option) => {
-      option.hidden = !option.dataset.search.includes(query);
+      option.style.display = option.dataset.search.includes(query) ? '' : 'none';
     });
   });
 </script>
