@@ -1,5 +1,5 @@
-{% load humanize %}
-<article class="analytics-panel next-release-panel">
+{% load humanize format_tags %}
+<article class="analytics-panel analytics-panel-wide next-release-panel">
   <div class="analytics-panel-heading">
     <div><h3>Patient Type Summary</h3><p>Released checks by patient type · {{ doctor_analytics.released_patient_year }}</p></div>
     <span class="analytics-mark analytics-mark-gold"><i class="fas fa-users"></i></span>
@@ -27,7 +27,7 @@
           <tr>
             <td>{{ item.type }}</td>
             <td class="amount-cell">{{ item.count|intcomma }}</td>
-            <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
+            <td class="amount-cell">₱{{ item.amount|amount_format }}</td>
           </tr>
           {% endif %}
         {% endfor %}
@@ -37,7 +37,7 @@
           <tr>
             <td>{{ item.type }}</td>
             <td class="amount-cell">{{ item.count|intcomma }}</td>
-            <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
+            <td class="amount-cell">₱{{ item.amount|amount_format }}</td>
           </tr>
           {% endif %}
         {% endfor %}
@@ -47,7 +47,7 @@
           <tr>
             <td>{{ item.type }}</td>
             <td class="amount-cell">{{ item.count|intcomma }}</td>
-            <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
+            <td class="amount-cell">₱{{ item.amount|amount_format }}</td>
           </tr>
           {% endif %}
         {% endfor %}
@@ -57,7 +57,7 @@
           <tr>
             <td>{{ item.type }}</td>
             <td class="amount-cell">{{ item.count|intcomma }}</td>
-            <td class="amount-cell">₱{{ item.amount|floatformat:2|intcomma }}</td>
+            <td class="amount-cell">₱{{ item.amount|amount_format }}</td>
           </tr>
           {% endif %}
         {% endfor %}
@@ -66,7 +66,7 @@
         <tr>
           <th>Total</th>
           <td class="amount-cell">{{ doctor_analytics.released_patient_summary_total.patient_count|intcomma }}</td>
-          <td class="amount-cell">₱{{ doctor_analytics.released_patient_summary_total.amount|default:0|floatformat:2|intcomma }}</td>
+          <td class="amount-cell">₱{{ doctor_analytics.released_patient_summary_total.amount|default:0|amount_format }}</td>
         </tr>
       </tfoot>
     </table>

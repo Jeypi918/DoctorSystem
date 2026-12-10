@@ -18,3 +18,7 @@ def ph_money(value):
         return mark_safe(f'₱ {formatted}')
     except (ValueError, TypeError):
         return mark_safe('—')
+
+@register.filter
+def amount_format(value):
+    return format(value, ',.2f')

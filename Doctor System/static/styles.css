@@ -793,67 +793,6 @@ body {
   margin: 0 auto;
 }
 
-.payment-mode-breakdown {
-  display: flex;
-  min-height: 185px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.payment-mode-chart {
-  position: relative;
-  flex: 0 0 min(260px, 48%);
-  width: min(260px, 48%);
-  height: 210px;
-}
-
-.payment-mode-legend {
-  flex: 1;
-  display: grid;
-  gap: 0.55rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.payment-mode-legend li {
-  display: flex;
-  min-width: 0;
-  justify-content: space-between;
-  gap: 0.65rem;
-  color: #59696c;
-  font-size: 0.75rem;
-}
-
-.payment-mode-legend li::before {
-  content: '';
-  flex: 0 0 8px;
-  width: 8px;
-  height: 8px;
-  margin: auto 0;
-  border-radius: 50%;
-  background: #0f857e;
-}
-
-.payment-mode-legend li:nth-child(7n + 2)::before { background: #e3a93b; }
-.payment-mode-legend li:nth-child(7n + 3)::before { background: #3977a8; }
-.payment-mode-legend li:nth-child(7n + 4)::before { background: #ed8a62; }
-.payment-mode-legend li:nth-child(7n + 5)::before { background: #6e8790; }
-.payment-mode-legend li:nth-child(7n + 6)::before { background: #7b9e6b; }
-.payment-mode-legend li:nth-child(7n)::before { background: #9b79a8; }
-
-.payment-mode-legend li span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.payment-mode-legend strong {
-  color: #26383d;
-  font-variant-numeric: tabular-nums;
-}
-
 .analytics-empty,
 .analytics-empty-cell {
   display: grid;
@@ -878,6 +817,11 @@ body {
 .analytics-table-wrap {
   position: relative;
   overflow-x: auto;
+}
+
+.analytics-panel-wide .analytics-table-wrap {
+  max-width: 760px;
+  margin: 0 auto;
 }
 
 .analytics-table-wrap.is-loading .analytics-table {
@@ -991,8 +935,6 @@ body {
   .this-month-metrics { grid-template-columns: minmax(0, 1fr); }
   .analytics-heading { align-items: flex-start; flex-direction: column; gap: 0.25rem; }
   .analytics-chart { height: 175px; }
-  .payment-mode-breakdown { gap: 12px; }
-  .payment-mode-chart { flex-basis: 44%; width: 44%; height: 150px; }
 }
 
 /* ===== 5. FORMS & INPUTS ===== */
@@ -1221,7 +1163,7 @@ body {
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  background: url('/static/bg\ updated.jpg') no-repeat center center fixed;
+  background: url('/static/CHMC.jpg') no-repeat center center fixed;
   background-size: cover;
   overflow: hidden; /* ✅ prevents overlay bleed */
 }

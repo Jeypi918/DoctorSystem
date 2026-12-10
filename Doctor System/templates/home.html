@@ -95,25 +95,6 @@
 
     <article class="analytics-panel">
       <div class="analytics-panel-heading">
-        <div><h3>Payment Mode Breakdown</h3><p>Released PF share · 2025 to date</p></div>
-        <span class="analytics-mark analytics-mark-coral"><i class="fas fa-circle-half-stroke"></i></span>
-      </div>
-      <div class="payment-mode-breakdown">
-        {% if doctor_analytics.payment_mode_summaries %}
-          <div class="payment-mode-chart"><canvas id="payment-mode-chart" aria-label="Released professional fees by payment mode" role="img"></canvas></div>
-          <ul class="payment-mode-legend">
-            {% for mode in doctor_analytics.payment_mode_summaries %}
-              <li><span>{{ mode.label }}</span><strong>{{ mode.percentage }}%</strong></li>
-            {% endfor %}
-          </ul>
-        {% else %}<p class="analytics-empty">No released checks in this coverage period.</p>{% endif %}
-      </div>
-    </article>
-
-
-
-    <article class="analytics-panel">
-      <div class="analytics-panel-heading">
         <div><h3>Monthly Released PF</h3><p>Monthly trend by payment mode</p></div>
         <span class="analytics-mark analytics-mark-teal"><i class="fas fa-chart-line"></i></span>
       </div>
@@ -141,8 +122,6 @@
 {{ doctor_analytics.yearly_labels|json_script:"analytics-yearly-labels" }}
 {{ doctor_analytics.released_monthly_datasets|json_script:"released-monthly-datasets" }}
 {{ doctor_analytics.released_yearly_datasets|json_script:"released-yearly-datasets" }}
-{{ doctor_analytics.payment_mode_labels|json_script:"payment-mode-labels" }}
-{{ doctor_analytics.payment_mode_values|json_script:"payment-mode-values" }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
   const chartData = (id) => JSON.parse(document.getElementById(id).textContent);
@@ -199,28 +178,6 @@
     data: { labels: chartData('analytics-yearly-labels'), datasets: releasedYearly },
     options: releasedOptions
   });
-  const paymentModeCanvas = document.getElementById('payment-mode-chart');
-  if (paymentModeCanvas) {
-    new Chart(paymentModeCanvas, {
-      type: 'doughnut',
-      data: {
-        labels: chartData('payment-mode-labels'),
-        datasets: [{
-          data: chartData('payment-mode-values'),
-          backgroundColor: chartData('payment-mode-values').map((_, index) => paymentModeColors[index % paymentModeColors.length]),
-          borderWidth: 0,
-          hoverOffset: 4
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '68%',
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (context) => `${context.label}: ${money(context.raw)}` } } }
-      }
-    });
-  }
-
   document.addEventListener('submit', async (event) => {
     const form = event.target.closest('.analytics-year-filter');
     if (!form) return;
